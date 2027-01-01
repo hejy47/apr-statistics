@@ -12,6 +12,8 @@ import openpyxl
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 XLSX_PATH = os.path.join(ROOT, "d4j_results", "d4j-fixed-bugs-fl.xlsx")
 OUT_JSON = os.path.join(ROOT, "data", "d4j_data.json")
+TOOL_LINKS_JSON = os.path.join(ROOT, "scripts", "tool_links.json")
+BASE_TOOL_LINKS = json.load(open(TOOL_LINKS_JSON, "r", encoding="utf-8")) if os.path.exists(TOOL_LINKS_JSON) else {}
 
 DEPRECATED_V1 = {"Time_21", "Lang_2", "Closure_63", "Closure_93"}
 
@@ -258,7 +260,7 @@ def parse_sheet(wb_v, wb_f, sheet_name, is_v1, tool_start_col, year_cols):
             elif vs:
                 other_idx.append((i, vs))
 
-        # Determine label mode
+        # Determine label mode & resolve paper/repo metadata for ALL tools (new & existing)
         meta = NEW_WORK_META.get(name)
         if meta:
             label_mode = meta["labelMode"]
@@ -269,6 +271,15 @@ def parse_sheet(wb_v, wb_f, sheet_name, is_v1, tool_start_col, year_cols):
                 label_mode = "correct-only"
             else:
                 label_mode = "correct+plausible"
+            lookup_key = bib.lower().strip() or name.lower().strip()
+            base_info = BASE_TOOL_LINKS.get(lookup_key)
+            if base_info:
+                meta = {
+                    "venue": base_info.get("venue"),
+                    "paperTitle": base_info.get("paperTitle"),
+                    "paperUrl": base_info.get("paperUrl"),
+                    "repoUrl": base_info.get("repoUrl"),
+                }
 
         # Active-bug breakdown (excluding the 4 deprecated v1 bugs)
         t1_c = sum(1 for idx in corr_idx if not bugs[idx]["dep"] and bugs[idx]["t"] == "Type1")

@@ -294,7 +294,7 @@
         <div class="kpi-value">${sflTotal26}<span style="font-size:15px;font-weight:500;color:var(--text-muted)">/ ${tot.activeTotal}</span></div>
         <div class="kpi-sub">单点: <strong>${st.sfl.type1[lastIdx]}/${tot.type1}</strong> (${pct(st.sfl.type1[lastIdx], tot.type1)})<br>多点: <strong>${st.sfl.type2[lastIdx]}/${tot.type2}</strong> (${pct(st.sfl.type2[lastIdx], tot.type2)})</div>
       </div>
-      <div class="kpi-card clickable" data-jump="sources">
+      <div class="kpi-card clickable" data-jump="changelog">
         <div class="kpi-label"><span>收录 APR 评测列数</span><span class="kpi-pct amber">+${newCols} 新增列</span></div>
         <div class="kpi-value">${totalCols}</div>
         <div class="kpi-sub">PFL: ${DATA.sheets["d4jv1-pfl"].tools.length} (v1) / ${DATA.sheets["d4jv2-pfl"].tools.length} (v2)<br>SFL: ${DATA.sheets["d4jv1-sfl"].tools.length} (v1) / ${DATA.sheets["d4jv2-sfl"].tools.length} (v2) · 含 13 篇 2024–2026 开源新作</div>
@@ -304,7 +304,7 @@
     $$("#kpi-grid .kpi-card").forEach((card) => {
       card.addEventListener("click", () => {
         const j = card.dataset.jump;
-        if (j === "sources") switchView("sources");
+        if (j === "changelog") switchView("changelog");
         else if (j.startsWith("leaderboard:")) {
           STATE.lbDataset = j.split(":")[1];
           $("#lb-dataset").value = STATE.lbDataset;
@@ -884,9 +884,13 @@
       .map((t, idx) => {
         const v1Str = t.v1 ? `${t.v1.c} / ${t.v1.p}` : "—";
         const v2Str = t.v2 ? `${t.v2.c} / ${t.v2.p}` : "—";
-        const links = t.meta
-          ? `<a href="${esc(t.meta.paperUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">论文</a> · <a href="${esc(t.meta.repoUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">仓库</a>`
-          : `<span class="muted">原表收录</span>`;
+        const paperLink = t.meta && t.meta.paperUrl
+          ? `<a href="${esc(t.meta.paperUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="${esc(t.meta.paperTitle || "查看论文")}">论文 ↗</a>`
+          : '<span class="muted">-</span>';
+        const repoLink = t.meta && t.meta.repoUrl
+          ? `<a href="${esc(t.meta.repoUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="${esc(t.meta.repoUrl)}">仓库 ↗</a>`
+          : '<span class="muted">-</span>';
+        const links = `<span class="link-pair">${paperLink}<span class="link-sep">/</span>${repoLink}</span>`;
         return `<tr class="clickable-row" data-tidx="${idx}">
           <td class="num">${idx + 1}</td>
           <td>
@@ -1311,9 +1315,11 @@
   }
 
   /* ========================================================================
-     VIEW 5: DATA SOURCES & METHODOLOGY
+     VIEW 5: COLLECTION LOG (CHANGELOG)
      ======================================================================== */
-  function renderSources() {
+  function renderChangelog() {
+    const dateEl = $("#log-latest-date");
+    if (dateEl && DATA.generatedAt) dateEl.textContent = `最近更新：${DATA.generatedAt}`;
     const fmtCnt = (obj) => {
       if (!obj) return '<span class="muted">—</span>';
       return `<strong style="color:var(--emerald)">${obj.c}</strong> + ${obj.p} = ${obj.c + obj.p}`;
@@ -1694,12 +1700,12 @@
 
     const metaHtml = tool.meta
       ? `<div class="drawer-section">
-          <h3>来源与论文信息</h3>
-          <p style="margin:0 0 6px"><strong>${esc(tool.meta.paperTitle)}</strong> (${esc(tool.meta.venue)})</p>
-          <p class="muted" style="margin:0 0 8px">FL 设定：${esc(tool.meta.flDetail)}<br>文件路径：<code>${esc(tool.meta.sourcePath)}</code></p>
-          <div style="display:flex;gap:8px">
-            <a class="btn btn-outline btn-sm" href="${esc(tool.meta.paperUrl)}" target="_blank" rel="noopener">查看论文 ↗</a>
-            <a class="btn btn-outline btn-sm" href="${esc(tool.meta.repoUrl)}" target="_blank" rel="noopener">开源仓库 ↗</a>
+          <h3>论文与开源仓库</h3>
+          <p style="margin:0 0 6px"><strong>${esc(tool.meta.paperTitle || tool.name)}</strong>${tool.meta.venue ? ` <span class="muted">(${esc(tool.meta.venue)})</span>` : ""}</p>
+          ${tool.meta.flDetail || tool.meta.sourcePath ? `<p class="muted" style="margin:0 0 8px">${tool.meta.flDetail ? `FL 设定：${esc(tool.meta.flDetail)}<br>` : ""}${tool.meta.sourcePath ? `数据路径：<code>${esc(tool.meta.sourcePath)}</code>` : ""}</p>` : ""}
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            ${tool.meta.paperUrl ? `<a class="btn btn-outline btn-sm" href="${esc(tool.meta.paperUrl)}" target="_blank" rel="noopener">查看论文 ↗</a>` : ""}
+            ${tool.meta.repoUrl ? `<a class="btn btn-outline btn-sm" href="${esc(tool.meta.repoUrl)}" target="_blank" rel="noopener">开源仓库 ↗</a>` : `<span class="muted">仓库：-</span>`}
           </div>
         </div>`
       : "";
@@ -1777,7 +1783,7 @@
     else if (view === "leaderboard") renderLeaderboard();
     else if (view === "matrix") renderMatrix();
     else if (view === "compare") renderCompare();
-    else if (view === "sources") renderSources();
+    else if (view === "changelog") renderChangelog();
 
     setTimeout(resizeAllCharts, 20);
   }
@@ -1928,8 +1934,9 @@
       populateQuickBugList();
       $("#loading-state").style.display = "none";
       const hashView = (location.hash || "").replace("#", "");
-      const validViews = ["overview", "leaderboard", "matrix", "compare", "sources"];
-      switchView(validViews.includes(hashView) ? hashView : "overview");
+      const normView = hashView === "sources" ? "changelog" : hashView;
+      const validViews = ["overview", "leaderboard", "matrix", "compare", "changelog"];
+      switchView(validViews.includes(normView) ? normView : "overview");
     } catch (err) {
       $("#loading-state").innerHTML = `<p style="color:var(--rose)">数据加载失败：${esc(err.message)}<br><small>若在本地直接双击打开，请通过本地 HTTP 服务访问（如 <code>python3 -m http.server</code>）。</small></p>`;
     }

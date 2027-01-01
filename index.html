@@ -30,7 +30,7 @@
         <button class="nav-tab" data-view="leaderboard" role="tab" aria-selected="false">工具排行榜</button>
         <button class="nav-tab" data-view="matrix" role="tab" aria-selected="false">缺陷×工具矩阵</button>
         <button class="nav-tab" data-view="compare" role="tab" aria-selected="false">工具对比分析</button>
-        <button class="nav-tab" data-view="sources" role="tab" aria-selected="false">数据源与规范</button>
+        <button class="nav-tab" data-view="changelog" role="tab" aria-selected="false">收集日志</button>
       </nav>
 
       <div class="topbar-actions">
@@ -235,7 +235,7 @@
                 <th class="num">单点<br><small>Type1</small></th>
                 <th class="num">多点<br><small>Type2</small></th>
                 <th class="num">独有修复<br><small>Unique</small></th>
-                <th>链接</th>
+                <th>论文 / 仓库</th>
               </tr>
             </thead>
             <tbody id="lb-tbody"></tbody>
@@ -411,36 +411,38 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- VIEW 5: DATA SOURCES & METHODOLOGY                                  -->
+    <!-- VIEW 5: COLLECTION LOG & CHANGELOG                                  -->
     <!-- =================================================================== -->
-    <section id="view-sources" class="view-section" style="display:none">
+    <section id="view-changelog" class="view-section" style="display:none">
       <div class="section-intro">
         <div>
-          <h1>数据来源、标签规范与审计记录</h1>
-          <p class="subtitle">确保每一条统计均可回溯到原始论文与开源仓库文件；完整记录本次 2024–2026 补充工作及受限未纳入工作。</p>
+          <h1>数据收集与更新日志</h1>
+          <p class="subtitle">记录每一轮 Defects4J APR 实验结果的收集范围、修正项、数据来源及待跟进工作，确保所有统计均可回溯核验。</p>
         </div>
-        <a class="btn btn-primary" href="d4j_results/d4j-fixed-bugs-fl.xlsx" download>下载完整 Excel 工作簿</a>
-      </div>
-
-      <div class="grid-3 policy-cards">
-        <div class="card policy-card">
-          <h3>1. 严格遵循开源标签</h3>
-          <p>仅当开源仓库显式提供人工/语义正确性判断时标注 <code>correct</code>；仅提供测试通过结果的工具（如 HAFixAgent、MORepair、DEVLoRe-PFL、DynaFix-SBFL）严格标为 <code>plausible</code> 并注明 <code>plausible only</code>，不虚增 <code>correct</code> 曲线。</p>
-        </div>
-        <div class="card policy-card">
-          <h3>2. 缺陷集与版本对齐</h3>
-          <p>严格对齐 Defects4J v1.2（395 行 / 391 活跃缺陷，排除 <code>Time_21</code>、<code>Lang_2</code>、<code>Closure_63</code>、<code>Closure_93</code> 四个废弃缺陷）与 v2.0（444 缺陷）。近期工具在 v3.0 <code>Collections_1..24</code> 上的结果单独注明而不混入 v1/v2 表。</p>
-        </div>
-        <div class="card policy-card">
-          <h3>3. 原表保留与公式修正</h3>
-          <p>原工作簿全部 112 列工具（含标黄的 <code>RepairLLaMA (待确认)</code>、<code>T5APR（待确认）</code>）逐缺陷数据 100% 保留；额外修复了原表 <code>D/E</code> 汇总列截断、<code>PraPR/TBar(sfl)</code> Precision 错位与 CSE 数组公式兼容性。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn btn-outline btn-sm" href="d4j_results/supplemented_works_sources.md" target="_blank">完整 Markdown 记录 ↗</a>
+          <a class="btn btn-primary btn-sm" href="d4j_results/d4j-fixed-bugs-fl.xlsx" download>下载 Excel 工作簿</a>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header">
-          <h2>新增开源 APR 工作来源明细（13 篇论文 / 17 组配置）</h2>
-          <a class="btn btn-ghost btn-sm" href="d4j_results/supplemented_works_sources.md" target="_blank">查看完整 Markdown 文档 ↗</a>
+      <!-- Timeline Entry 1: Latest 2026 Supplement & Patch Viewer -->
+      <div class="card log-entry">
+        <div class="log-entry-head">
+          <div class="log-entry-title-group">
+            <span class="log-version-tag latest">v2026 · 增量收集与对齐</span>
+            <h2>补全 2024–2026 开源 APR 工作、接入 835 份开发者补丁 &amp; 核验单模型口径</h2>
+          </div>
+          <span class="log-date" id="log-latest-date">更新记录</span>
+        </div>
+        <ul class="log-bullets">
+          <li><strong>新增 13 篇开源 APR 工作（17 组 PFL/SFL 配置、32 个工作表列）</strong>：全部来自开源仓库或公开压缩包，严格遵循开源结果自带标签（有人工/语义正确性评估标为 <code>correct</code>，仅测试通过者标为 <code>plausible only</code>，不虚增 <code>correct</code> 曲线）。</li>
+          <li><strong>单模型口径核验</strong>：将 <code>CT-Repair</code> 更正为单模型主配置 <code>GPT-5.4-mini</code>（v1.2+v2.0 为 <code>375c/447p</code>，含 v3.0 Collections 共 <code>388c/461p</code>），避免 3 模型混合并集；同时复核其余 12 篇新增工作均无多 LLM 混算。</li>
+          <li><strong>开发者补丁标准化与对齐</strong>：清理 <code>data/d4j-human-patch/</code> 中 29 个 Defects4J v2.0 废弃缺陷的 0 字节占位文件，对齐为精确 <strong>835 份</strong>活跃缺陷补丁并统一格式化为标准 <code>git diff</code>，支持点击任意 Bug ID 实时查看代码改动与修复工具。</li>
+          <li><strong>原表公式与论文链接补全</strong>：为全部 144 个工具列（含原表 68 篇经典/LLM 工作）补全官方论文 DOI/arXiv 与开源仓库链接；顺带修复原表 <code>D/E</code> 汇总截断、<code>PraPR</code>/<code>TBar(sfl)</code> Precision 错位与 CSE 数组公式兼容问题。</li>
+        </ul>
+
+        <div class="log-subtable-head">
+          <h3>本轮新增开源工作明细（17 组配置）</h3>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -460,24 +462,58 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2>已排查但暂未纳入的近期工作（备查）</h2>
-            <p class="card-desc">主要因实验数据包托管于 Zenodo 受 HTTP 403 反爬拦截、匿名链接过期或仓库仅公开代码而未提供逐缺陷标签</p>
+      <!-- Timeline Entry 2: Original Baseline -->
+      <div class="card log-entry">
+        <div class="log-entry-head">
+          <div class="log-entry-title-group">
+            <span class="log-version-tag">v2025 · 初始基线收集</span>
+            <h2>原始 Defects4J v1.2 &amp; v2.0 统计工作簿（2016–2025）</h2>
           </div>
+          <span class="log-date">Baseline</span>
         </div>
+        <ul class="log-bullets">
+          <li>覆盖 <strong>2016–2025</strong> 年共 <strong>68 篇</strong>经典传统、神经与 LLM-based APR 论文（合计 <strong>112 个工具列</strong>：<code>d4jv1-pfl</code> 31 列、<code>d4jv2-pfl</code> 23 列、<code>d4jv1-sfl</code> 51 列、<code>d4jv2-sfl</code> 7 列）。</li>
+          <li>保留全部原始逐缺陷标注及 <code>T5APR（待确认）</code>、<code>RepairLLaMA (待确认)</code> 等历史标记（同时在 PFL 表补录了官方 TSE 2025 <code>RepairLLaMA (TSE25, pfl)</code> 实验结果）。</li>
+        </ul>
+      </div>
+
+      <!-- Timeline Entry 3: Audited but Pending / Not Added -->
+      <div class="card log-entry">
+        <div class="log-entry-head">
+          <div class="log-entry-title-group">
+            <span class="log-version-tag pending">待跟进备查</span>
+            <h2>本轮已排查但暂未纳入的 2025–2026 工作</h2>
+          </div>
+          <span class="log-date">后续开源后可追加</span>
+        </div>
+        <p class="card-desc" style="margin-bottom:12px">以下工作因实验数据包托管于 Zenodo 受 HTTP 403 反爬拦截、匿名链接过期，或仓库仅公开代码而未提供逐缺陷标签，暂未计入当前统计：</p>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 <th>工作名称</th>
                 <th>发表 / 预印本</th>
-                <th>未纳入原因</th>
+                <th>暂未纳入原因</th>
               </tr>
             </thead>
             <tbody id="src-excluded-tbody"></tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Compact Conventions Strip -->
+      <div class="grid-3 policy-cards">
+        <div class="card policy-card">
+          <h3>标签口径约定</h3>
+          <p>仅对开源仓库显式提供人工/语义正确性评估的条目计入 <code>correct</code>；仅提供测试通过者严格标为 <code>plausible only</code>，不计入 <code>correct</code> 累计覆盖率。</p>
+        </div>
+        <div class="card policy-card">
+          <h3>基准版本对齐</h3>
+          <p>对齐 Defects4J v1.2（391 活跃，剔除 <code>Time_21</code>、<code>Lang_2</code>、<code>Closure_63</code>、<code>Closure_93</code>）与 v2.0（444 活跃）。部分 2026 工具测得的 v3.0 <code>Collections_1..24</code> 单独备注而不混入。</p>
+        </div>
+        <div class="card policy-card">
+          <h3>可复现数据流</h3>
+          <p>工作簿 <code>d4j-fixed-bugs-fl.xlsx</code> 为唯一数据源；每次补充新列后运行 <code>scripts/build_data.py</code> 即可重新生成网页 JSON 并自动部署。</p>
         </div>
       </div>
     </section>

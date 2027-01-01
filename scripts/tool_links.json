@@ -1,0 +1,410 @@
+{
+  "durieux2016dynamoth": {
+    "venue": "AST 2016",
+    "paperTitle": "DynaMoth: Dynamic Code Synthesis for Automatic Program Repair",
+    "paperUrl": "https://doi.org/10.1145/2896921.2896931",
+    "repoUrl": "https://github.com/SpoonLabs/nopol"
+  },
+  "le2016history": {
+    "venue": "SANER 2016",
+    "paperTitle": "History Driven Program Repair",
+    "paperUrl": "https://doi.org/10.1109/SANER.2016.76",
+    "repoUrl": "https://github.com/xuanbachle/bugfixes"
+  },
+  "martinez2016astor": {
+    "venue": "ISSTA 2016",
+    "paperTitle": "ASTOR: A Program Repair Library for Java",
+    "paperUrl": "https://doi.org/10.1145/2931037.2948705",
+    "repoUrl": "https://github.com/SpoonLabs/astor"
+  },
+  "xuan2016nopol": {
+    "venue": "IEEE TSE 2017",
+    "paperTitle": "Nopol: Automatic Repair of Conditional Statement Bugs in Java Programs",
+    "paperUrl": "https://doi.org/10.1109/TSE.2016.2560811",
+    "repoUrl": "https://github.com/SpoonLabs/nopol"
+  },
+  "chen2017contract": {
+    "venue": "ASE 2017",
+    "paperTitle": "Contract-Based Program Repair Without the Contracts",
+    "paperUrl": "https://doi.org/10.1109/ASE.2017.8115674",
+    "repoUrl": "https://bitbucket.org/maxpei/jaid"
+  },
+  "xin2017leveraging": {
+    "venue": "ASE 2017",
+    "paperTitle": "Leveraging Syntax-Related Code for Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1109/ASE.2017.8115676",
+    "repoUrl": "https://github.com/qixin5/ssFix"
+  },
+  "xiong2017precise": {
+    "venue": "ICSE 2017",
+    "paperTitle": "Precise Condition Synthesis for Program Repair",
+    "paperUrl": "https://doi.org/10.1109/ICSE.2017.45",
+    "repoUrl": "https://github.com/Adobee/ACS"
+  },
+  "chakraborty2018codit": {
+    "venue": "IEEE TSE 2020",
+    "paperTitle": "CODIT: Code Editing With Tree-Based Neural Models",
+    "paperUrl": "https://doi.org/10.1109/TSE.2020.3020502",
+    "repoUrl": "https://github.com/saikat107/CODIT"
+  },
+  "chen2018remarkable": {
+    "venue": "arXiv 2018",
+    "paperTitle": "The Remarkable Role of Similarity in Redundancy-based Program Repair",
+    "paperUrl": "https://arxiv.org/abs/1811.05703",
+    "repoUrl": "https://github.com/kth-tcs/3sFix-experiments"
+  },
+  "hua2018towards": {
+    "venue": "ICSE 2018",
+    "paperTitle": "Towards Practical Program Repair with On-Demand Candidate Generation",
+    "paperUrl": "https://doi.org/10.1145/3180155.3180245",
+    "repoUrl": "https://github.com/SketchFix/SketchFix"
+  },
+  "jiang2018shaping": {
+    "venue": "ISSTA 2018",
+    "paperTitle": "Shaping Program Repair Space with Existing Patches and Similar Code",
+    "paperUrl": "https://doi.org/10.1145/3213846.3213871",
+    "repoUrl": "https://github.com/xgdsmileboy/SimFix"
+  },
+  "liu2018lsrepair": {
+    "venue": "APSEC 2018",
+    "paperTitle": "LSRepair: Live Search of Fix Ingredients for Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1109/APSEC.2018.00085",
+    "repoUrl": "https://github.com/AutoProRepair/LSRepair"
+  },
+  "liu2018mining": {
+    "venue": "SANER 2018",
+    "paperTitle": "Mining StackOverflow for Program Repair",
+    "paperUrl": "https://doi.org/10.1109/SANER.2018.8330202",
+    "repoUrl": null
+  },
+  "martinez2018ultra": {
+    "venue": "SSBSE 2018",
+    "paperTitle": "Ultra-Large Repair Search Space with Automatically Mined Templates: The Cardumen Mode of Astor",
+    "paperUrl": "https://doi.org/10.1007/978-3-319-99241-9_3",
+    "repoUrl": "https://github.com/SpoonLabs/astor"
+  },
+  "saha2018elixir": {
+    "venue": "ASE 2017",
+    "paperTitle": "ELIXIR: Effective Object-Oriented Program Repair",
+    "paperUrl": "https://doi.org/10.1109/ASE.2017.8115675",
+    "repoUrl": null
+  },
+  "wen2018context": {
+    "venue": "ICSE 2018",
+    "paperTitle": "Context-Aware Patch Generation for Better Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3180155.3180233",
+    "repoUrl": "https://github.com/justinwm/CapGen"
+  },
+  "yuan2018arja": {
+    "venue": "IEEE TSE 2020",
+    "paperTitle": "ARJA: Automated Repair of Java Programs via Multi-Objective Genetic Programming",
+    "paperUrl": "https://doi.org/10.1109/TSE.2018.2874648",
+    "repoUrl": "https://github.com/yyxhdy/arja"
+  },
+  "chen2019sequencer": {
+    "venue": "IEEE TSE 2021",
+    "paperTitle": "SequenceR: Sequence-to-Sequence Learning for End-to-End Program Repair",
+    "paperUrl": "https://doi.org/10.1109/TSE.2019.2940179",
+    "repoUrl": "https://github.com/KTH/chai"
+  },
+  "ghanbari2019practical": {
+    "venue": "ISSTA 2019",
+    "paperTitle": "Practical Program Repair via Bytecode Mutation",
+    "paperUrl": "https://doi.org/10.1145/3293882.3330559",
+    "repoUrl": "https://github.com/prapr/prapr"
+  },
+  "jang2019improving": {
+    "venue": "IMCOM 2019",
+    "paperTitle": "Improving the Efficiency of Search-Based Auto Program Repair by Adequate Modification Point",
+    "paperUrl": "https://doi.org/10.1007/978-3-030-19063-7_56",
+    "repoUrl": null
+  },
+  "jiang2019inferring": {
+    "venue": "ASE 2019",
+    "paperTitle": "Inferring Program Transformations From Singular Examples via Big Code",
+    "paperUrl": "https://doi.org/10.1109/ASE.2019.00033",
+    "repoUrl": "https://github.com/xgdsmileboy/GenPat"
+  },
+  "kim2019automatic": {
+    "venue": "EMSE 2019",
+    "paperTitle": "Automatic Patch Generation with Context-Based Change Application",
+    "paperUrl": "https://doi.org/10.1007/s10664-019-09742-5",
+    "repoUrl": "https://github.com/thwak/ConFix"
+  },
+  "koyuncu2019ifixr": {
+    "venue": "ESEC/FSE 2019",
+    "paperTitle": "iFixR: Bug Report Driven Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3338906.3338935",
+    "repoUrl": "https://github.com/SerVal-DTF/iFixR"
+  },
+  "liu2019avatar": {
+    "venue": "SANER 2019",
+    "paperTitle": "AVATAR: Fixing Semantic Bugs with Fix Patterns of Static Analysis Violations",
+    "paperUrl": "https://doi.org/10.1109/SANER.2019.8667970",
+    "repoUrl": "https://github.com/SerVal-Repair/AVATAR"
+  },
+  "liu2019tbar": {
+    "venue": "ISSTA 2019",
+    "paperTitle": "TBar: Revisiting Template-Based Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3293882.3330577",
+    "repoUrl": "https://github.com/SerVal-DTF/TBar"
+  },
+  "liu2019you": {
+    "venue": "ICST 2019",
+    "paperTitle": "You Cannot Fix What You Cannot Find! An Investigation of Fault Localization Bias in Benchmarking Automated Program Repair Systems",
+    "paperUrl": "https://doi.org/10.1109/ICST.2019.00020",
+    "repoUrl": "https://github.com/SerVal-DTF/FL-VS-APR"
+  },
+  "saha2019harnessing": {
+    "venue": "ICSE 2019",
+    "paperTitle": "Harnessing Evolution for Multi-Hunk Program Repair",
+    "paperUrl": "https://doi.org/10.1109/ICSE.2019.00020",
+    "repoUrl": null
+  },
+  "white2019sorting": {
+    "venue": "SANER 2019",
+    "paperTitle": "Sorting and Transforming Program Repair Ingredients via Deep Learning Code Similarities",
+    "paperUrl": "https://doi.org/10.1109/SANER.2019.8668043",
+    "repoUrl": "https://github.com/SpoonLabs/astor"
+  },
+  "xin2019better": {
+    "venue": "GI@ICSE 2019",
+    "paperTitle": "Better Code Search and Reuse for Better Program Repair",
+    "paperUrl": "https://doi.org/10.1109/GI.2019.00012",
+    "repoUrl": "https://github.com/sharpFix18/sharpFix"
+  },
+  "xu2019vfix": {
+    "venue": "ICSE 2019",
+    "paperTitle": "VFix: Value-Flow-Guided Precise Program Repair for Null Pointer Dereferences",
+    "paperUrl": "https://doi.org/10.1109/ICSE.2019.00063",
+    "repoUrl": null
+  },
+  "arja-p": {
+    "venue": "ACM TOSEM 2020",
+    "paperTitle": "Toward Better Evolutionary Program Repair: An Integrated Approach (ARJA-p)",
+    "paperUrl": "https://doi.org/10.1145/3360004",
+    "repoUrl": "https://github.com/yyxhdy/arja/tree/arja-e"
+  },
+  "chen2020contract": {
+    "venue": "IEEE TSE 2021",
+    "paperTitle": "Contract-Based Program Repair Without The Contracts: An Extended Study",
+    "paperUrl": "https://doi.org/10.1109/TSE.2020.2970009",
+    "repoUrl": "https://bitbucket.org/maxpei/jaid"
+  },
+  "koyuncu2020fixminer": {
+    "venue": "EMSE 2020",
+    "paperTitle": "FixMiner: Mining Relevant Fix Patterns for Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1007/s10664-019-09780-z",
+    "repoUrl": "https://github.com/SerVal-DTF/fixminer-core"
+  },
+  "li2020dlfix": {
+    "venue": "ICSE 2020",
+    "paperTitle": "DLFix: Context-Based Code Transformation Learning for Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3377811.3380345",
+    "repoUrl": "https://github.com/ICSE-2019-AUTOFIX/ICSE-2019-AUTOFIX"
+  },
+  "lutellier2020coconut": {
+    "venue": "ISSTA 2020",
+    "paperTitle": "CoCoNuT: Combining Context-Aware Neural Translation Models Using Ensemble for Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3395363.3397369",
+    "repoUrl": "https://github.com/lin-tan/CoCoNut-Artifact"
+  },
+  "xu2020restore": {
+    "venue": "IEEE TSE 2022",
+    "paperTitle": "RESTORE: Retrospective Fault Localization Enhancing Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1109/TSE.2020.2987862",
+    "repoUrl": null
+  },
+  "yuan2020toward": {
+    "venue": "ACM TOSEM 2020",
+    "paperTitle": "Toward Better Evolutionary Program Repair: An Integrated Approach",
+    "paperUrl": "https://doi.org/10.1145/3360004",
+    "repoUrl": "https://github.com/yyxhdy/arja/tree/arja-e"
+  },
+  "cao2021automated": {
+    "venue": "QRS-C 2021",
+    "paperTitle": "Automated Repair of Java Programs with Random Search via Code Similarity",
+    "paperUrl": "https://dblp.org/rec/conf/qrs/CaoLSC021.html",
+    "repoUrl": null
+  },
+  "jiang2021cure": {
+    "venue": "ICSE 2021",
+    "paperTitle": "CURE: Code-Aware Neural Machine Translation for Automatic Program Repair",
+    "paperUrl": "https://doi.org/10.1109/ICSE43902.2021.00107",
+    "repoUrl": "https://github.com/lin-tan/CURE"
+  },
+  "tang2021grasp": {
+    "venue": "QRS 2021",
+    "paperTitle": "GrasP: Graph-to-Sequence Learning for Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1109/QRS54544.2021.00091",
+    "repoUrl": null
+  },
+  "wong2021varfix": {
+    "venue": "ESEC/FSE 2021",
+    "paperTitle": "VarFix: Balancing Edit Expressiveness and Search Effectiveness in Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3468264.3468600",
+    "repoUrl": "https://github.com/chupanw/varfix-supplement"
+  },
+  "zhu2021syntax": {
+    "venue": "ESEC/FSE 2021",
+    "paperTitle": "A Syntax-Guided Edit Decoder for Neural Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3468264.3468544",
+    "repoUrl": "https://github.com/pkuzqh/Recoder"
+  },
+  "chen2022program": {
+    "venue": "IEEE TSE 2023",
+    "paperTitle": "Program Repair with Repeated Learning",
+    "paperUrl": "https://doi.org/10.1109/TSE.2022.3164662",
+    "repoUrl": null
+  },
+  "xia2022less": {
+    "venue": "ESEC/FSE 2022",
+    "paperTitle": "Less Training, More Repairing Please: Revisiting Automated Program Repair via Zero-Shot Learning",
+    "paperUrl": "https://doi.org/10.1145/3540250.3549101",
+    "repoUrl": "https://zenodo.org/record/6819444"
+  },
+  "yang2022transplantfix": {
+    "venue": "ASE 2022",
+    "paperTitle": "TransplantFix: Graph Differencing-Based Code Transplantation for Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3551349.3556893",
+    "repoUrl": "https://github.com/DehengYang/TransplantFix"
+  },
+  "ye2022neural": {
+    "venue": "ICSE 2022",
+    "paperTitle": "Neural Program Repair with Execution-Based Backpropagation",
+    "paperUrl": "https://doi.org/10.1145/3510003.3510222",
+    "repoUrl": "https://github.com/SophieHYe/RewardRepair"
+  },
+  "ye2022selfapr": {
+    "venue": "ASE 2022",
+    "paperTitle": "SelfAPR: Self-Supervised Program Repair with Test Execution Diagnostics",
+    "paperUrl": "https://doi.org/10.1145/3551349.3556926",
+    "repoUrl": "https://github.com/SophieHYe/SelfAPR"
+  },
+  "yuan2022circle": {
+    "venue": "ISSTA 2022",
+    "paperTitle": "CIRCLE: Continual Repair Across Programming Languages",
+    "paperUrl": "https://doi.org/10.1145/3533767.3534219",
+    "repoUrl": "https://github.com/2022CIRCLE/CIRCLE"
+  },
+  "gharibi2023t5apr": {
+    "venue": "JSS 2024",
+    "paperTitle": "T5APR: Empowering Automated Program Repair Across Languages Through Checkpoint Ensemble",
+    "paperUrl": "https://doi.org/10.1016/j.jss.2024.112083",
+    "repoUrl": "https://github.com/h4iku/T5APR"
+  },
+  "jiang2023knod": {
+    "venue": "ICSE 2023",
+    "paperTitle": "KNOD: Domain Knowledge Distilled Tree Decoder for Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1109/ICSE48619.2023.00111",
+    "repoUrl": "https://github.com/lin-tan/knod"
+  },
+  "meng2023template": {
+    "venue": "ICSE 2023",
+    "paperTitle": "Template-Based Neural Program Repair",
+    "paperUrl": "https://doi.org/10.1109/ICSE48619.2023.00127",
+    "repoUrl": "https://github.com/mxx1219/TENURE"
+  },
+  "silva2023repairllama": {
+    "venue": "IEEE TSE 2025",
+    "paperTitle": "RepairLLaMA: Efficient Representations and Fine-Tuned Adapters for Program Repair",
+    "paperUrl": "https://doi.org/10.1109/TSE.2025.3581062",
+    "repoUrl": "https://github.com/ASSERT-KTH/repairllama"
+  },
+  "wang2023rap": {
+    "venue": "ESEC/FSE 2023",
+    "paperTitle": "RAP-Gen: Retrieval-Augmented Patch Generation with CodeT5 for Automatic Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3611643.3616256",
+    "repoUrl": "https://figshare.com/s/a4e95baee01bba14bf4b"
+  },
+  "wei2023copiloting": {
+    "venue": "ESEC/FSE 2023",
+    "paperTitle": "Copiloting the Copilots: Fusing Large Language Models with Completion Engines for Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3611643.3616271",
+    "repoUrl": "https://github.com/ise-uiuc/Repilot"
+  },
+  "xia2023plastic": {
+    "venue": "ASE 2023",
+    "paperTitle": "The Plastic Surgery Hypothesis in the Era of Large Language Models",
+    "paperUrl": "https://doi.org/10.1109/ASE56229.2023.00047",
+    "repoUrl": null
+  },
+  "zhang2023gamma": {
+    "venue": "ASE 2023",
+    "paperTitle": "GAMMA: Revisiting Template-Based Automated Program Repair via Mask Prediction",
+    "paperUrl": "https://doi.org/10.1109/ASE56229.2023.00063",
+    "repoUrl": "https://github.com/iSEngLab/GAMMA"
+  },
+  "zhu2023tare": {
+    "venue": "ICSE 2023",
+    "paperTitle": "Tare: Type-Aware Neural Program Repair",
+    "paperUrl": "https://doi.org/10.1109/ICSE48619.2023.00126",
+    "repoUrl": "https://doi.org/10.5281/zenodo.7029404"
+  },
+  "huang2024template": {
+    "venue": "ICSE 2025",
+    "paperTitle": "Template-Guided Program Repair in the Era of Large Language Models",
+    "paperUrl": "https://doi.org/10.1109/ICSE55347.2025.00030",
+    "repoUrl": "https://sites.google.com/view/neuraltemplaterepair"
+  },
+  "lin2024one": {
+    "venue": "ISSTA 2024",
+    "paperTitle": "One Size Does Not Fit All: Multi-Granularity Patch Generation for Better Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3650212.3680381",
+    "repoUrl": "https://zenodo.org/records/12660892"
+  },
+  "xia2024automated": {
+    "venue": "ISSTA 2024",
+    "paperTitle": "Automated Program Repair via Conversation: Fixing 162 out of 337 Bugs for $0.42 Each Using ChatGPT",
+    "paperUrl": "https://doi.org/10.1145/3650212.3680323",
+    "repoUrl": "https://figshare.com/s/9796028cef4d7dbc08"
+  },
+  "xiang2024how": {
+    "venue": "ACM TOSEM 2026",
+    "paperTitle": "Practical LLM-Based Function-Level Automated Program Repair: How Far Are We?",
+    "paperUrl": "https://doi.org/10.1145/3812804",
+    "repoUrl": "https://github.com/GhabiX/SRepair"
+  },
+  "ye2024iterrepair": {
+    "venue": "ICSE 2024",
+    "paperTitle": "ITER: Iterative Neural Repair for Multi-Location Patches",
+    "paperUrl": "https://doi.org/10.1145/3597503.3623337",
+    "repoUrl": "https://github.com/ASSERT-KTH/ITER"
+  },
+  "yin2024thinkrepair": {
+    "venue": "ISSTA 2024",
+    "paperTitle": "ThinkRepair: Self-Directed Automated Program Repair",
+    "paperUrl": "https://doi.org/10.1145/3650212.3680359",
+    "repoUrl": "https://github.com/vinci-grape/ThinkRepair"
+  },
+  "bouzenia2025repairagent": {
+    "venue": "ICSE 2025",
+    "paperTitle": "RepairAgent: An Autonomous, LLM-Based Agent for Program Repair",
+    "paperUrl": "https://doi.org/10.1109/ICSE55347.2025.00157",
+    "repoUrl": "https://github.com/sola-st/RepairAgent"
+  },
+  "kong2025contrastrepair": {
+    "venue": "ACM TOSEM 2025",
+    "paperTitle": "ContrastRepair: Enhancing Conversation-Based Automated Program Repair via Contrastive Test Case Pairs",
+    "paperUrl": "https://doi.org/10.1145/3719345",
+    "repoUrl": "https://github.com/kjl960913/ContrastRepair"
+  },
+  "li2025hybrid": {
+    "venue": "ACM TOSEM 2025",
+    "paperTitle": "Hybrid Automated Program Repair by Combining Large Language Models and Program Analysis",
+    "paperUrl": "https://doi.org/10.1145/3715004",
+    "repoUrl": "https://github.com/Feng-Jay/GiantRepair"
+  },
+  "xie2025premm": {
+    "venue": "OOPSLA 2025",
+    "paperTitle": "PReMM: LLM-Based Program Repair for Multi-Method Bugs via Divide and Conquer",
+    "paperUrl": "https://doi.org/10.1145/3763097",
+    "repoUrl": null
+  },
+  "zhang2025repair": {
+    "venue": "ICSE 2026",
+    "paperTitle": "Repair Ingredients Are All You Need: Improving Large Language Model-Based Program Repair via Repair Ingredients Search",
+    "paperUrl": "https://doi.org/10.1145/3744916.3764534",
+    "repoUrl": "https://sites.google.com/view/repairingredients"
+  }
+}

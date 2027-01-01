@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Defects4J APR Statistics (2016–2026) · 自动程序修复评测统计</title>
+  <meta name="description" content="Interactive Defects4J (v1.2 & v2.0) Automated Program Repair statistics dashboard across PFL and SFL settings (2016–2026)." />
+  <link rel="stylesheet" href="assets/style.css" />
+  <script src="assets/echarts.min.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+  <!-- Top Header & Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brand-home" title="回到总览">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20V10" /><path d="M18 20V4" /><path d="M6 20v-4" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Defects4J APR Statistics</span>
+          <span class="brand-badge">2016–2026</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="主视图切换">
+        <button class="nav-tab active" data-view="overview" role="tab" aria-selected="true">总览与趋势</button>
+        <button class="nav-tab" data-view="leaderboard" role="tab" aria-selected="false">工具排行榜</button>
+        <button class="nav-tab" data-view="matrix" role="tab" aria-selected="false">缺陷×工具矩阵</button>
+        <button class="nav-tab" data-view="compare" role="tab" aria-selected="false">工具对比分析</button>
+        <button class="nav-tab" data-view="sources" role="tab" aria-selected="false">数据源与规范</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <a class="btn btn-outline btn-sm" href="d4j_results/d4j-fixed-bugs-fl.xlsx" download title="下载完整原始 Excel 工作簿">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Excel</span>
+        </a>
+        <a class="btn btn-ghost btn-sm" href="https://github.com/hejy47/apr-statistics" target="_blank" rel="noopener" title="GitHub Repository">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.085 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        </a>
+        <button class="btn btn-ghost btn-sm" id="theme-toggle" title="切换浅色/深色主题" aria-label="切换主题">
+          <svg id="theme-icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="theme-icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Loading Banner -->
+    <div id="loading-state" class="loading-box">
+      <div class="spinner"></div>
+      <p>正在加载 Defects4J APR 统计数据…</p>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: OVERVIEW & HISTORICAL TRENDS                                -->
+    <!-- =================================================================== -->
+    <section id="view-overview" class="view-section active" style="display:none">
+      <div class="section-intro">
+        <div>
+          <h1>Defects4J 自动程序修复评测全景</h1>
+          <p class="subtitle">覆盖 Defects4J v1.2（391 活跃缺陷）与 v2.0（444 缺陷），汇总 2016–2026 年 PFL 与 SFL 设定下开源 APR 工作的逐缺陷修复统计（严格区分 <code>correct</code> 与 <code>plausible</code>）。</p>
+        </div>
+        <div class="meta-pill" id="data-updated-pill">数据版本：2026</div>
+      </div>
+
+      <!-- KPI Hero Grid -->
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <!-- Main Yearly Trend Chart -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>年度累计正确修复演进（2016–2026）</h2>
+            <p class="card-desc">按论文发表年份统计已至少被 1 个工具标注为 <code>correct</code> 的去重缺陷累计覆盖数</p>
+          </div>
+          <div class="control-group">
+            <div class="segmented" id="trend-setting-seg">
+              <button class="seg-btn active" data-val="pfl">PFL</button>
+              <button class="seg-btn" data-val="sfl">SFL</button>
+              <button class="seg-btn" data-val="both">PFL vs SFL</button>
+            </div>
+            <div class="segmented" id="trend-scope-seg">
+              <button class="seg-btn active" data-val="all">全部 (835)</button>
+              <button class="seg-btn" data-val="v1">v1.2 (391)</button>
+              <button class="seg-btn" data-val="v2">v2.0 (444)</button>
+            </div>
+            <div class="segmented" id="trend-metric-seg">
+              <button class="seg-btn active" data-val="count">缺陷数</button>
+              <button class="seg-btn" data-val="pct">覆盖率 %</button>
+            </div>
+          </div>
+        </div>
+        <div id="chart-yearly-trend" class="chart-box chart-tall"></div>
+      </div>
+
+      <!-- Two-column deep dive -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>多点缺陷拆解：Independent vs Coupled</h2>
+              <p class="card-desc">449 个多点缺陷中，互相依赖（Coupled）仍是当前 APR 最核心瓶颈</p>
+            </div>
+          </div>
+          <div id="chart-multi-hunk" class="chart-box chart-mid"></div>
+          <div class="mini-stats-row" id="multi-hunk-summary"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>缺陷修复难度分布</h2>
+              <p class="card-desc">按“被多少个工具正确修复”分桶；点击柱条直接跳转至缺陷矩阵筛选</p>
+            </div>
+            <div class="segmented" id="diff-setting-seg">
+              <button class="seg-btn active" data-val="pfl">PFL</button>
+              <button class="seg-btn" data-val="sfl">SFL</button>
+            </div>
+          </div>
+          <div id="chart-difficulty" class="chart-box chart-mid"></div>
+          <div class="mini-stats-row" id="difficulty-summary"></div>
+        </div>
+      </div>
+
+      <!-- Project coverage breakdown -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>各项目修复覆盖率对比（Defects4J 全部 17 个项目）</h2>
+            <p class="card-desc">展示每个项目的活跃缺陷总数、PFL 累计正确修复与 SFL 累计正确修复；点击任意项目条查看逐缺陷详情</p>
+          </div>
+          <div class="segmented" id="proj-sort-seg">
+            <button class="seg-btn active" data-val="total">按缺陷总数</button>
+            <button class="seg-btn" data-val="pflRate">按 PFL 覆盖率</button>
+            <button class="seg-btn" data-val="unsolved">按 PFL 未修复数</button>
+          </div>
+        </div>
+        <div id="chart-projects" class="chart-box chart-projects"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: TOOL LEADERBOARD                                            -->
+    <!-- =================================================================== -->
+    <section id="view-leaderboard" class="view-section" style="display:none">
+      <div class="section-intro">
+        <div>
+          <h1>APR 工具排行榜与性能对比</h1>
+          <p class="subtitle">支持按 PFL / SFL、单版本或合并视图排序对比；点击任意工具行展开该工具的项目分布与独有修复（Unique Fixes）列表。</p>
+        </div>
+      </div>
+
+      <div class="card toolbar-card">
+        <div class="toolbar">
+          <div class="control-item">
+            <label for="lb-dataset">数据集 / 定位设定</label>
+            <select id="lb-dataset" class="select">
+              <option value="pfl-all">PFL 合并（v1.2 + v2.0）</option>
+              <option value="d4jv1-pfl">d4jv1-pfl（仅 v1.2）</option>
+              <option value="d4jv2-pfl">d4jv2-pfl（仅 v2.0）</option>
+              <option value="sfl-all">SFL 合并（v1.2 + v2.0）</option>
+              <option value="d4jv1-sfl">d4jv1-sfl（仅 v1.2）</option>
+              <option value="d4jv2-sfl">d4jv2-sfl（仅 v2.0）</option>
+            </select>
+          </div>
+          <div class="control-item">
+            <label for="lb-sort">排序指标</label>
+            <select id="lb-sort" class="select">
+              <option value="correct">Correct 修复数（降序）</option>
+              <option value="totalPlausible">Plausible 总通过数（降序）</option>
+              <option value="type2">多点缺陷 Type2（降序）</option>
+              <option value="coupled">耦合多点 Coupled（降序）</option>
+              <option value="unique">独有修复 Unique（降序）</option>
+              <option value="year">年份（最新优先）</option>
+            </select>
+          </div>
+          <div class="control-item">
+            <label for="lb-filter">筛选范围</label>
+            <select id="lb-filter" class="select">
+              <option value="all">全部工具</option>
+              <option value="new">仅本次新增（2024–2026）</option>
+              <option value="has-correct">仅含 Correct 标注</option>
+              <option value="plausible-only">仅 Plausible-only</option>
+            </select>
+          </div>
+          <div class="control-item grow">
+            <label for="lb-search">搜索工具 / BibTeX</label>
+            <input id="lb-search" class="input" type="search" placeholder="例如：CT-Repair, VibeRepair, DynaFix, D4C…" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="lb-chart-title">Top 20 工具修复数对比</h2>
+            <p class="card-desc">翠绿色为 <code>correct</code>，琥珀色为仅 <code>plausible</code>（未标注 correct 或过拟合）</p>
+          </div>
+          <div class="legend-inline">
+            <span><i class="dot dot-correct"></i> Correct</span>
+            <span><i class="dot dot-plausible"></i> Plausible (仅通过)</span>
+            <span><i class="badge-new-mini">NEW</i> 本次补充</span>
+          </div>
+        </div>
+        <div id="chart-leaderboard" class="chart-box chart-leaderboard"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>完整工具指标表</h2>
+          <span class="muted-count" id="lb-count"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="lb-table">
+            <thead>
+              <tr>
+                <th class="num">#</th>
+                <th>工具名称</th>
+                <th class="num">年份</th>
+                <th>标签类型</th>
+                <th class="num">v1.2<br><small>C / P</small></th>
+                <th class="num">v2.0<br><small>C / P</small></th>
+                <th class="num">总 Correct</th>
+                <th class="num">总 Plausible</th>
+                <th class="num">单点<br><small>Type1</small></th>
+                <th class="num">多点<br><small>Type2</small></th>
+                <th class="num">独有修复<br><small>Unique</small></th>
+                <th>链接</th>
+              </tr>
+            </thead>
+            <tbody id="lb-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: INTERACTIVE BUG × TOOL MATRIX                               -->
+    <!-- =================================================================== -->
+    <section id="view-matrix" class="view-section" style="display:none">
+      <div class="section-intro">
+        <div>
+          <h1>缺陷 × 工具交互热力矩阵</h1>
+          <p class="subtitle">比 Excel 更高效的逐缺陷定位与筛选：快速定位“无人修复的耦合多点缺陷”、查看每个 Bug 的跨工具/跨设定修复全景，并支持一键导出 CSV。</p>
+        </div>
+      </div>
+
+      <div class="card toolbar-card">
+        <div class="toolbar matrix-toolbar">
+          <div class="control-item">
+            <label for="mx-sheet">工作表</label>
+            <select id="mx-sheet" class="select">
+              <option value="d4jv1-pfl">d4jv1-pfl（v1.2 PFL）</option>
+              <option value="d4jv2-pfl">d4jv2-pfl（v2.0 PFL）</option>
+              <option value="d4jv1-sfl">d4jv1-sfl（v1.2 SFL）</option>
+              <option value="d4jv2-sfl">d4jv2-sfl（v2.0 SFL）</option>
+            </select>
+          </div>
+          <div class="control-item">
+            <label for="mx-project">项目</label>
+            <select id="mx-project" class="select"><option value="all">全部项目</option></select>
+          </div>
+          <div class="control-item">
+            <label for="mx-hunk">单点 / 多点</label>
+            <select id="mx-hunk" class="select">
+              <option value="all">全部</option>
+              <option value="Type1">Type1（单点）</option>
+              <option value="Type2">Type2（多点）</option>
+            </select>
+          </div>
+          <div class="control-item">
+            <label for="mx-dep">多点依赖类型</label>
+            <select id="mx-dep" class="select">
+              <option value="all">全部</option>
+              <option value="single">single</option>
+              <option value="independent">independent</option>
+              <option value="coupled">coupled</option>
+            </select>
+          </div>
+          <div class="control-item">
+            <label for="mx-status">修复状态</label>
+            <select id="mx-status" class="select">
+              <option value="all">全部缺陷</option>
+              <option value="unsolved">尚未正确修复 (Correct = 0)</option>
+              <option value="hard1">高难：仅 1 个工具修复 (Correct = 1)</option>
+              <option value="plau-only">仅 Plausible 无 Correct</option>
+              <option value="solved">已被正确修复 (Correct > 0)</option>
+            </select>
+          </div>
+          <div class="control-item">
+            <label for="mx-tool-scope">工具列显示</label>
+            <select id="mx-tool-scope" class="select">
+              <option value="recent">近三年工具（2024–2026）</option>
+              <option value="new">仅本次新增工具</option>
+              <option value="all">全部工具列</option>
+            </select>
+          </div>
+          <div class="control-item">
+            <label for="mx-bug-search">搜索 Bug ID</label>
+            <input id="mx-bug-search" class="input" type="search" placeholder="如 Closure_14" />
+          </div>
+          <div class="control-item">
+            <label for="mx-tool-search">筛选工具列名</label>
+            <input id="mx-tool-search" class="input" type="search" placeholder="如 CT-Repair, DynaFix" />
+          </div>
+        </div>
+        <div class="matrix-meta-bar">
+          <div class="legend-inline">
+            <span><span class="cell-pill c">C</span> correct</span>
+            <span><span class="cell-pill p">P</span> plausible</span>
+            <span class="muted">提示：点击任意 <strong>Bug ID</strong> 查看该缺陷在 PFL &amp; SFL 下的完整修复清单</span>
+          </div>
+          <div class="matrix-actions">
+            <span class="muted-count" id="mx-count"></span>
+            <button class="btn btn-outline btn-sm" id="mx-reset-btn">重置筛选</button>
+            <button class="btn btn-primary btn-sm" id="mx-export-csv">导出当前 CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card matrix-card">
+        <div class="matrix-scroll" id="mx-scroll">
+          <table class="matrix-table" id="mx-table">
+            <thead id="mx-thead"></thead>
+            <tbody id="mx-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 4: TOOL COMPARISON & COMPLEMENTARITY                           -->
+    <!-- =================================================================== -->
+    <section id="view-compare" class="view-section" style="display:none">
+      <div class="section-intro">
+        <div>
+          <h1>多工具对比与互补性分析</h1>
+          <p class="subtitle">任选 2–4 个工具，实时计算并集、交集与各自独有修复缺陷，直观评估不同方法在单点、独立多点与耦合多点上的互补价值。</p>
+        </div>
+      </div>
+
+      <div class="card toolbar-card">
+        <div class="toolbar">
+          <div class="control-item">
+            <label for="cmp-dataset">对比数据集</label>
+            <select id="cmp-dataset" class="select">
+              <option value="pfl-all">PFL 全部（835 活跃缺陷）</option>
+              <option value="d4jv1-pfl">d4jv1-pfl（391 活跃缺陷）</option>
+              <option value="d4jv2-pfl">d4jv2-pfl（444 缺陷）</option>
+              <option value="sfl-all">SFL 全部（835 活跃缺陷）</option>
+              <option value="d4jv1-sfl">d4jv1-sfl（391 活跃缺陷）</option>
+              <option value="d4jv2-sfl">d4jv2-sfl（444 缺陷）</option>
+            </select>
+          </div>
+          <div class="control-item">
+            <label for="cmp-label">统计口径</label>
+            <select id="cmp-label" class="select">
+              <option value="correct">仅 Correct</option>
+              <option value="plausible">所有 Plausible（含 Correct）</option>
+            </select>
+          </div>
+          <div class="control-item grow">
+            <label for="cmp-add-tool">添加对比工具（最多 4 个）</label>
+            <select id="cmp-add-tool" class="select"></select>
+          </div>
+        </div>
+        <div class="selected-chips" id="cmp-selected-chips"></div>
+      </div>
+
+      <!-- Complementarity Summary KPIs -->
+      <div class="kpi-grid kpi-compact" id="cmp-kpi-grid"></div>
+
+      <!-- Comparison Charts -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>按缺陷类型对比（单点 / 独立多点 / 耦合多点）</h2>
+          </div>
+          <div id="chart-cmp-type" class="chart-box chart-mid"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h2>按项目修复数对比</h2>
+          </div>
+          <div id="chart-cmp-proj" class="chart-box chart-mid"></div>
+        </div>
+      </div>
+
+      <!-- Set Explorer -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>集合缺陷浏览器</h2>
+            <p class="card-desc">切换查看并集、共同修复或各工具独有修复的精确 Bug ID，支持一键复制</p>
+          </div>
+          <button class="btn btn-outline btn-sm" id="cmp-copy-bugs">复制当前列表</button>
+        </div>
+        <div class="set-tabs" id="cmp-set-tabs"></div>
+        <div class="bug-chip-cloud" id="cmp-bug-cloud"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 5: DATA SOURCES & METHODOLOGY                                  -->
+    <!-- =================================================================== -->
+    <section id="view-sources" class="view-section" style="display:none">
+      <div class="section-intro">
+        <div>
+          <h1>数据来源、标签规范与审计记录</h1>
+          <p class="subtitle">确保每一条统计均可回溯到原始论文与开源仓库文件；完整记录本次 2024–2026 补充工作及受限未纳入工作。</p>
+        </div>
+        <a class="btn btn-primary" href="d4j_results/d4j-fixed-bugs-fl.xlsx" download>下载完整 Excel 工作簿</a>
+      </div>
+
+      <div class="grid-3 policy-cards">
+        <div class="card policy-card">
+          <h3>1. 严格遵循开源标签</h3>
+          <p>仅当开源仓库显式提供人工/语义正确性判断时标注 <code>correct</code>；仅提供测试通过结果的工具（如 HAFixAgent、MORepair、DEVLoRe-PFL、DynaFix-SBFL）严格标为 <code>plausible</code> 并注明 <code>plausible only</code>，不虚增 <code>correct</code> 曲线。</p>
+        </div>
+        <div class="card policy-card">
+          <h3>2. 缺陷集与版本对齐</h3>
+          <p>严格对齐 Defects4J v1.2（395 行 / 391 活跃缺陷，排除 <code>Time_21</code>、<code>Lang_2</code>、<code>Closure_63</code>、<code>Closure_93</code> 四个废弃缺陷）与 v2.0（444 缺陷）。近期工具在 v3.0 <code>Collections_1..24</code> 上的结果单独注明而不混入 v1/v2 表。</p>
+        </div>
+        <div class="card policy-card">
+          <h3>3. 原表保留与公式修正</h3>
+          <p>原工作簿全部 112 列工具（含标黄的 <code>RepairLLaMA (待确认)</code>、<code>T5APR（待确认）</code>）逐缺陷数据 100% 保留；额外修复了原表 <code>D/E</code> 汇总列截断、<code>PraPR/TBar(sfl)</code> Precision 错位与 CSE 数组公式兼容性。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>新增开源 APR 工作来源明细（13 篇论文 / 17 组配置）</h2>
+          <a class="btn btn-ghost btn-sm" href="d4j_results/supplemented_works_sources.md" target="_blank">查看完整 Markdown 文档 ↗</a>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>年份</th>
+                <th>工具列名称</th>
+                <th>发表 / 论文</th>
+                <th>FL 设定与标签模式</th>
+                <th class="num">v1.2 (C+P)</th>
+                <th class="num">v2.0 (C+P)</th>
+                <th>开源仓库与数据路径</th>
+              </tr>
+            </thead>
+            <tbody id="src-added-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>已排查但暂未纳入的近期工作（备查）</h2>
+            <p class="card-desc">主要因实验数据包托管于 Zenodo 受 HTTP 403 反爬拦截、匿名链接过期或仓库仅公开代码而未提供逐缺陷标签</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>工作名称</th>
+                <th>发表 / 预印本</th>
+                <th>未纳入原因</th>
+              </tr>
+            </thead>
+            <tbody id="src-excluded-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-over Detail Drawer (Bug or Tool) -->
+  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+  <aside id="detail-drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-kicker" id="drawer-kicker"></div>
+        <h2 id="drawer-title"></h2>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="drawer-close" aria-label="关闭详情">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>Defects4J APR Statistics · Built from <code>d4j-fixed-bugs-fl.xlsx</code></span>
+      <span>arXiv metadata sourced via <a href="https://info.arxiv.org/help/api/index.html" target="_blank" rel="noopener">arXiv API</a> — please verify individual paper licenses before redistribution.</span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,1643 @@
+/* ==========================================================================
+   Defects4J APR Statistics — Interactive Dashboard Application
+   ========================================================================== */
+(() => {
+  "use strict";
+
+  let DATA = null;
+  const CHARTS = {};
+  const COMPARE_COLORS = ["#2563eb", "#059669", "#7c3aed", "#d97706"];
+
+  const STATE = {
+    view: "overview",
+    theme: localStorage.getItem("apr-theme") || "light",
+    // Overview controls
+    trendSetting: "pfl",
+    trendScope: "all",
+    trendMetric: "count",
+    diffSetting: "pfl",
+    projSort: "total",
+    // Leaderboard controls
+    lbDataset: "pfl-all",
+    lbSort: "correct",
+    lbFilter: "all",
+    lbSearch: "",
+    // Matrix controls
+    mxSheet: "d4jv1-pfl",
+    mxProject: "all",
+    mxHunk: "all",
+    mxDep: "all",
+    mxStatus: "all",
+    mxToolScope: "recent",
+    mxBugSearch: "",
+    mxToolSearch: "",
+    // Compare controls
+    cmpDataset: "pfl-all",
+    cmpLabel: "correct",
+    cmpSelected: [],
+    cmpActiveSet: "union",
+  };
+
+  /* -------------------- Utilities -------------------- */
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function pct(a, b) {
+    return b ? ((a / b) * 100).toFixed(1) + "%" : "0.0%";
+  }
+
+  function showToast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function getThemeColors() {
+    const dark = STATE.theme === "dark";
+    return {
+      text: dark ? "#e2e8f0" : "#1e293b",
+      muted: dark ? "#94a3b8" : "#64748b",
+      grid: dark ? "#1f2937" : "#e2e8f0",
+      tooltipBg: dark ? "#0f172a" : "#ffffff",
+      tooltipBorder: dark ? "#334155" : "#cbd5e1",
+      primary: dark ? "#60a5fa" : "#2563eb",
+      emerald: dark ? "#34d399" : "#059669",
+      amber: dark ? "#fbbf24" : "#d97706",
+      violet: dark ? "#a78bfa" : "#7c3aed",
+      rose: dark ? "#fb7185" : "#e11d48",
+      slate: dark ? "#475569" : "#cbd5e1",
+      slateLight: dark ? "#334155" : "#e2e8f0",
+    };
+  }
+
+  function getChart(id) {
+    const dom = document.getElementById(id);
+    if (!dom) return null;
+    if (!CHARTS[id]) {
+      CHARTS[id] = echarts.init(dom);
+    }
+    return CHARTS[id];
+  }
+
+  function resizeAllCharts() {
+    Object.values(CHARTS).forEach((ch) => {
+      if (ch && !ch.isDisposed()) ch.resize();
+    });
+  }
+
+  function canonicalToolKey(t) {
+    let n = t.name
+      .replace(/（/g, "(")
+      .replace(/）/g, ")")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+    // Align known spelling/suffix variants between v1 and v2 in the original workbook
+    if (n === "recorder (perfect fl)") n = "recoder (perfect fl)";
+    if (n === "transplantfix (standard fl)" && t.bib === "yang2022transplantfix") n = "transplantfix";
+    return `${n}||${(t.bib || "").toLowerCase()}`;
+  }
+
+  function labelModeBadge(mode) {
+    if (mode === "plausible-only") return '<span class="badge badge-po">plausible only</span>';
+    if (mode === "correct-only") return '<span class="badge badge-co">correct only</span>';
+    return '<span class="badge badge-cp">correct + plausible</span>';
+  }
+
+  function bugTypeBadge(b) {
+    if (b.dep) return '<span class="badge badge-depr">deprecated</span>';
+    if (b.t === "Type1") return '<span class="badge badge-t1">Type1 单点</span>';
+    if (b.d === "independent") return '<span class="badge badge-ind">Independent</span>';
+    return '<span class="badge badge-cpl">Coupled</span>';
+  }
+
+  /* -------------------- Merged Dataset Helpers -------------------- */
+  function buildCombinedSetting(setting) {
+    const k1 = setting === "pfl" ? "d4jv1-pfl" : "d4jv1-sfl";
+    const k2 = setting === "pfl" ? "d4jv2-pfl" : "d4jv2-sfl";
+    const s1 = DATA.sheets[k1];
+    const s2 = DATA.sheets[k2];
+
+    // Combined active bug list (v1 active 391 + v2 444 = 835)
+    const bugs = [];
+    const v1Map = new Map(); // orig idx -> combined idx
+    const v2Map = new Map();
+    s1.bugs.forEach((b, idx) => {
+      if (!b.dep) {
+        v1Map.set(idx, bugs.length);
+        bugs.push({ ...b, ver: "v1.2", sheet: k1, origIdx: idx });
+      }
+    });
+    s2.bugs.forEach((b, idx) => {
+      v2Map.set(idx, bugs.length);
+      bugs.push({ ...b, ver: "v2.0", sheet: k2, origIdx: idx });
+    });
+
+    const toolMap = new Map();
+    const order = [];
+
+    function upsert(t, ver, idxMap) {
+      const key = canonicalToolKey(t);
+      if (!toolMap.has(key)) {
+        const entry = {
+          key,
+          name: t.name.replace(/（/g, "(").replace(/）/g, ")"),
+          bib: t.bib,
+          year: t.year,
+          isNew: t.isNew,
+          labelMode: t.labelMode,
+          meta: t.meta,
+          v1: null,
+          v2: null,
+          cSet: new Set(),
+          pSet: new Set(),
+        };
+        toolMap.set(key, entry);
+        order.push(entry);
+      }
+      const e = toolMap.get(key);
+      if (t.isNew) e.isNew = true;
+      if (t.meta && !e.meta) e.meta = t.meta;
+      if (ver === "v1") {
+        e.v1 = { c: t.c.length, p: t.p.length };
+      } else {
+        e.v2 = { c: t.c.length, p: t.p.length };
+      }
+      t.c.forEach((i) => {
+        if (idxMap.has(i)) e.cSet.add(idxMap.get(i));
+      });
+      t.p.forEach((i) => {
+        if (idxMap.has(i)) e.pSet.add(idxMap.get(i));
+      });
+    }
+
+    s1.tools.forEach((t) => upsert(t, "v1", v1Map));
+    s2.tools.forEach((t) => upsert(t, "v2", v2Map));
+
+    // Compute counts + unique fixes over combined 835 active bugs
+    const bugCorrCnt = new Array(bugs.length).fill(0);
+    order.forEach((e) => {
+      e.cSet.forEach((bi) => { bugCorrCnt[bi] += 1; });
+    });
+
+    const tools = order.map((e) => {
+      const cArr = Array.from(e.cSet);
+      const pArr = Array.from(e.pSet).filter((i) => !e.cSet.has(i));
+      let t1 = 0, t2 = 0, ind = 0, cpl = 0;
+      const uniq = [];
+      cArr.forEach((bi) => {
+        const b = bugs[bi];
+        if (b.t === "Type1") t1++;
+        else {
+          t2++;
+          if (b.d === "independent") ind++;
+          else cpl++;
+        }
+        if (bugCorrCnt[bi] === 1) uniq.push(bi);
+      });
+      return {
+        ...e,
+        c: cArr,
+        p: pArr,
+        totalPlausible: cArr.length + pArr.length,
+        t1, t2, ind, cpl, uniq,
+      };
+    });
+
+    return { bugs, tools, setting };
+  }
+
+  function getDatasetBundle(dsKey) {
+    if (dsKey === "pfl-all") return buildCombinedSetting("pfl");
+    if (dsKey === "sfl-all") return buildCombinedSetting("sfl");
+    const s = DATA.sheets[dsKey];
+    const isV1 = dsKey.includes("v1");
+    const setting = dsKey.includes("pfl") ? "pfl" : "sfl";
+    // Keep active bugs only for consistent totals in leaderboard/compare
+    const bugs = [];
+    const idxMap = new Map();
+    s.bugs.forEach((b, i) => {
+      if (!b.dep) {
+        idxMap.set(i, bugs.length);
+        bugs.push({ ...b, ver: isV1 ? "v1.2" : "v2.0", sheet: dsKey, origIdx: i });
+      }
+    });
+    const bugCorrCnt = new Array(bugs.length).fill(0);
+    s.tools.forEach((t) => t.c.forEach((i) => { if (idxMap.has(i)) bugCorrCnt[idxMap.get(i)]++; }));
+
+    const tools = s.tools.map((t) => {
+      const cArr = t.c.filter((i) => idxMap.has(i)).map((i) => idxMap.get(i));
+      const pArr = t.p.filter((i) => idxMap.has(i)).map((i) => idxMap.get(i));
+      const uniq = cArr.filter((bi) => bugCorrCnt[bi] === 1);
+      return {
+        key: canonicalToolKey(t),
+        name: t.name,
+        bib: t.bib,
+        year: t.year,
+        isNew: t.isNew,
+        labelMode: t.labelMode,
+        meta: t.meta,
+        v1: isV1 ? { c: t.c.length, p: t.p.length } : null,
+        v2: !isV1 ? { c: t.c.length, p: t.p.length } : null,
+        c: cArr,
+        p: pArr,
+        totalPlausible: cArr.length + pArr.length,
+        t1: t.t1,
+        t2: t.t2,
+        ind: t.ind,
+        cpl: t.cpl,
+        uniq,
+      };
+    });
+    return { bugs, tools, setting };
+  }
+
+  /* ========================================================================
+     VIEW 1: OVERVIEW & HISTORICAL TRENDS
+     ======================================================================== */
+  function renderOverview() {
+    const st = DATA.stats;
+    const tot = st.totals;
+    const lastIdx = st.years.length - 1;
+    const pflTotal26 = st.pfl.type1[lastIdx] + st.pfl.type2[lastIdx];
+    const sflTotal26 = st.sfl.type1[lastIdx] + st.sfl.type2[lastIdx];
+    const totalCols = Object.values(DATA.sheets).reduce((acc, s) => acc + s.tools.length, 0);
+    const newCols = Object.values(DATA.sheets).reduce((acc, s) => acc + s.tools.filter((t) => t.isNew).length, 0);
+
+    $("#data-updated-pill").textContent = `最新数据：2016–2026 · 生成于 ${DATA.generatedAt}`;
+
+    $("#kpi-grid").innerHTML = `
+      <div class="kpi-card clickable" data-jump="matrix:d4jv1-pfl:all">
+        <div class="kpi-label"><span>Defects4J 活跃缺陷总数</span><span class="kpi-pct primary">v1.2 + v2.0</span></div>
+        <div class="kpi-value">${tot.activeTotal}</div>
+        <div class="kpi-sub">单点 Type1: <strong>${tot.type1}</strong>（v1 ${tot.v1Type1} + v2 ${tot.v2Type1}）<br>多点 Type2: <strong>${tot.type2}</strong>（Ind ${tot.independent.total} + Cpl ${tot.coupled.total}）</div>
+      </div>
+      <div class="kpi-card clickable" data-jump="leaderboard:pfl-all">
+        <div class="kpi-label"><span>PFL 累计正确修复（2026）</span><span class="kpi-pct emerald">${pct(pflTotal26, tot.activeTotal)}</span></div>
+        <div class="kpi-value">${pflTotal26}<span style="font-size:15px;font-weight:500;color:var(--text-muted)">/ ${tot.activeTotal}</span></div>
+        <div class="kpi-sub">单点: <strong>${st.pfl.type1[lastIdx]}/${tot.type1}</strong> (${pct(st.pfl.type1[lastIdx], tot.type1)})<br>多点: <strong>${st.pfl.type2[lastIdx]}/${tot.type2}</strong> (${pct(st.pfl.type2[lastIdx], tot.type2)})</div>
+      </div>
+      <div class="kpi-card clickable" data-jump="leaderboard:sfl-all">
+        <div class="kpi-label"><span>SFL 累计正确修复（2026）</span><span class="kpi-pct violet">${pct(sflTotal26, tot.activeTotal)}</span></div>
+        <div class="kpi-value">${sflTotal26}<span style="font-size:15px;font-weight:500;color:var(--text-muted)">/ ${tot.activeTotal}</span></div>
+        <div class="kpi-sub">单点: <strong>${st.sfl.type1[lastIdx]}/${tot.type1}</strong> (${pct(st.sfl.type1[lastIdx], tot.type1)})<br>多点: <strong>${st.sfl.type2[lastIdx]}/${tot.type2}</strong> (${pct(st.sfl.type2[lastIdx], tot.type2)})</div>
+      </div>
+      <div class="kpi-card clickable" data-jump="sources">
+        <div class="kpi-label"><span>收录 APR 评测列数</span><span class="kpi-pct amber">+${newCols} 新增列</span></div>
+        <div class="kpi-value">${totalCols}</div>
+        <div class="kpi-sub">PFL: ${DATA.sheets["d4jv1-pfl"].tools.length} (v1) / ${DATA.sheets["d4jv2-pfl"].tools.length} (v2)<br>SFL: ${DATA.sheets["d4jv1-sfl"].tools.length} (v1) / ${DATA.sheets["d4jv2-sfl"].tools.length} (v2) · 含 13 篇 2024–2026 开源新作</div>
+      </div>
+    `;
+
+    $$("#kpi-grid .kpi-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        const j = card.dataset.jump;
+        if (j === "sources") switchView("sources");
+        else if (j.startsWith("leaderboard:")) {
+          STATE.lbDataset = j.split(":")[1];
+          $("#lb-dataset").value = STATE.lbDataset;
+          switchView("leaderboard");
+        } else if (j.startsWith("matrix:")) {
+          switchView("matrix");
+        }
+      });
+    });
+
+    renderYearlyTrendChart();
+    renderMultiHunkChart();
+    renderDifficultyChart();
+    renderProjectsChart();
+  }
+
+  function renderYearlyTrendChart() {
+    const ch = getChart("chart-yearly-trend");
+    if (!ch) return;
+    const tc = getThemeColors();
+    const st = DATA.stats;
+    const tot = st.totals;
+    const yrs = st.years;
+
+    function getSeriesArr(setting) {
+      const src = st[setting];
+      if (STATE.trendScope === "v1") {
+        return { t1: src.v1Type1, t2: src.v1Type2, max1: tot.v1Type1, max2: tot.v1Type2 };
+      }
+      if (STATE.trendScope === "v2") {
+        return { t1: src.v2Type1, t2: src.v2Type2, max1: tot.v2Type1, max2: tot.v2Type2 };
+      }
+      return { t1: src.type1, t2: src.type2, max1: tot.type1, max2: tot.type2 };
+    }
+
+    const isPct = STATE.trendMetric === "pct";
+    let series = [];
+    let yAxisName = isPct ? "覆盖率 (%)" : "累计正确修复缺陷数";
+
+    if (STATE.trendSetting === "both") {
+      const p = getSeriesArr("pfl");
+      const s = getSeriesArr("sfl");
+      const maxAll = p.max1 + p.max2;
+      const fmt = (v, m) => (isPct ? +((v / m) * 100).toFixed(1) : v);
+      series = [
+        {
+          name: "PFL 单点 (Type1)",
+          type: "line",
+          smooth: 0.2,
+          symbolSize: 8,
+          itemStyle: { color: tc.primary },
+          lineStyle: { width: 3 },
+          data: p.t1.map((v) => fmt(v, p.max1)),
+        },
+        {
+          name: "PFL 多点 (Type2)",
+          type: "line",
+          smooth: 0.2,
+          symbolSize: 8,
+          itemStyle: { color: tc.emerald },
+          lineStyle: { width: 3 },
+          data: p.t2.map((v) => fmt(v, p.max2)),
+        },
+        {
+          name: "SFL 单点 (Type1)",
+          type: "line",
+          smooth: 0.2,
+          symbolSize: 7,
+          itemStyle: { color: tc.violet },
+          lineStyle: { width: 2.5, type: "dashed" },
+          data: s.t1.map((v) => fmt(v, s.max1)),
+        },
+        {
+          name: "SFL 多点 (Type2)",
+          type: "line",
+          smooth: 0.2,
+          symbolSize: 7,
+          itemStyle: { color: tc.amber },
+          lineStyle: { width: 2.5, type: "dashed" },
+          data: s.t2.map((v) => fmt(v, s.max2)),
+        },
+      ];
+      if (!isPct) {
+        series.unshift({
+          name: `PFL 合计 (/${maxAll})`,
+          type: "bar",
+          barMaxWidth: 28,
+          itemStyle: { color: tc.primary, opacity: 0.14, borderRadius: [5, 5, 0, 0] },
+          data: p.t1.map((v, i) => v + p.t2[i]),
+        });
+      }
+    } else {
+      const d = getSeriesArr(STATE.trendSetting);
+      const maxAll = d.max1 + d.max2;
+      const prefix = STATE.trendSetting.toUpperCase();
+      if (!isPct) {
+        series = [
+          {
+            name: `${prefix} 已修复单点 (/${d.max1})`,
+            type: "bar",
+            stack: "fixed",
+            barMaxWidth: 34,
+            itemStyle: { color: tc.primary, borderRadius: [0, 0, 0, 0] },
+            label: { show: true, position: "inside", color: "#fff", fontSize: 11, formatter: (p) => (p.value > 18 ? p.value : "") },
+            data: d.t1,
+          },
+          {
+            name: `${prefix} 已修复多点 (/${d.max2})`,
+            type: "bar",
+            stack: "fixed",
+            barMaxWidth: 34,
+            itemStyle: { color: tc.emerald, borderRadius: [5, 5, 0, 0] },
+            label: { show: true, position: "inside", color: "#fff", fontSize: 11, formatter: (p) => (p.value > 18 ? p.value : "") },
+            data: d.t2,
+          },
+          {
+            name: `${prefix} 累计总修复 (/${maxAll})`,
+            type: "line",
+            smooth: 0.2,
+            symbolSize: 8,
+            itemStyle: { color: tc.violet },
+            lineStyle: { width: 2.5 },
+            label: { show: true, position: "top", color: tc.text, fontWeight: 600, fontSize: 11 },
+            data: d.t1.map((v, i) => v + d.t2[i]),
+          },
+        ];
+      } else {
+        series = [
+          {
+            name: `${prefix} 单点覆盖率 (%)`,
+            type: "line",
+            smooth: 0.2,
+            symbolSize: 8,
+            itemStyle: { color: tc.primary },
+            lineStyle: { width: 3 },
+            label: { show: true, position: "top", fontSize: 10.5, formatter: "{c}%" },
+            data: d.t1.map((v) => +((v / d.max1) * 100).toFixed(1)),
+          },
+          {
+            name: `${prefix} 总覆盖率 (%)`,
+            type: "line",
+            smooth: 0.2,
+            symbolSize: 8,
+            itemStyle: { color: tc.violet },
+            lineStyle: { width: 2.5 },
+            data: d.t1.map((v, i) => +(((v + d.t2[i]) / maxAll) * 100).toFixed(1)),
+          },
+          {
+            name: `${prefix} 多点覆盖率 (%)`,
+            type: "line",
+            smooth: 0.2,
+            symbolSize: 8,
+            itemStyle: { color: tc.emerald },
+            lineStyle: { width: 3 },
+            label: { show: true, position: "bottom", fontSize: 10.5, formatter: "{c}%" },
+            data: d.t2.map((v) => +((v / d.max2) * 100).toFixed(1)),
+          },
+        ];
+      }
+    }
+
+    ch.setOption(
+      {
+        tooltip: {
+          trigger: "axis",
+          backgroundColor: tc.tooltipBg,
+          borderColor: tc.tooltipBorder,
+          textStyle: { color: tc.text, fontSize: 12.5 },
+        },
+        legend: {
+          top: 0,
+          textStyle: { color: tc.muted, fontSize: 12 },
+        },
+        grid: { left: 54, right: 24, top: 48, bottom: 32 },
+        xAxis: {
+          type: "category",
+          data: yrs,
+          axisLine: { lineStyle: { color: tc.grid } },
+          axisLabel: { color: tc.text, fontWeight: 600 },
+        },
+        yAxis: {
+          type: "value",
+          name: yAxisName,
+          nameTextStyle: { color: tc.muted, fontSize: 11.5 },
+          max: isPct ? 100 : undefined,
+          splitLine: { lineStyle: { color: tc.grid, type: "dashed" } },
+          axisLabel: { color: tc.muted, formatter: isPct ? "{value}%" : "{value}" },
+        },
+        series,
+      },
+      true
+    );
+  }
+
+  function renderMultiHunkChart() {
+    const ch = getChart("chart-multi-hunk");
+    if (!ch) return;
+    const tc = getThemeColors();
+    const t = DATA.stats.totals;
+    const pfl = DATA.stats.pfl;
+    const sfl = DATA.stats.sfl;
+
+    const cats = ["Independent (独立多点)", "Coupled (耦合多点)"];
+    const totals = [t.independent.total, t.coupled.total];
+    const pflFixed = [pfl.independentFixed.total, pfl.coupledFixed.total];
+    const sflFixed = [sfl.independentFixed.total, sfl.coupledFixed.total];
+
+    ch.setOption(
+      {
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          backgroundColor: tc.tooltipBg,
+          borderColor: tc.tooltipBorder,
+          textStyle: { color: tc.text },
+          formatter: (params) => {
+            const idx = params[0].dataIndex;
+            const total = totals[idx];
+            return `<strong>${cats[idx]}</strong><br/>
+              缺陷总数：<b>${total}</b><br/>
+              PFL 已修复：<b>${pflFixed[idx]}</b> (${pct(pflFixed[idx], total)})<br/>
+              SFL 已修复：<b>${sflFixed[idx]}</b> (${pct(sflFixed[idx], total)})`;
+          },
+        },
+        legend: { top: 0, textStyle: { color: tc.muted, fontSize: 12 } },
+        grid: { left: 48, right: 20, top: 40, bottom: 32 },
+        xAxis: {
+          type: "category",
+          data: cats,
+          axisLine: { lineStyle: { color: tc.grid } },
+          axisLabel: { color: tc.text, fontWeight: 600 },
+        },
+        yAxis: {
+          type: "value",
+          splitLine: { lineStyle: { color: tc.grid, type: "dashed" } },
+          axisLabel: { color: tc.muted },
+        },
+        series: [
+          {
+            name: "缺陷总数",
+            type: "bar",
+            barMaxWidth: 36,
+            itemStyle: { color: tc.slate, borderRadius: [5, 5, 0, 0] },
+            label: { show: true, position: "top", color: tc.muted, fontSize: 11 },
+            data: totals,
+          },
+          {
+            name: "PFL 已修复",
+            type: "bar",
+            barMaxWidth: 36,
+            itemStyle: { color: tc.emerald, borderRadius: [5, 5, 0, 0] },
+            label: {
+              show: true,
+              position: "top",
+              color: tc.emerald,
+              fontWeight: 600,
+              fontSize: 11,
+              formatter: (p) => `${p.value} (${pct(p.value, totals[p.dataIndex])})`,
+            },
+            data: pflFixed,
+          },
+          {
+            name: "SFL 已修复",
+            type: "bar",
+            barMaxWidth: 36,
+            itemStyle: { color: tc.violet, borderRadius: [5, 5, 0, 0] },
+            label: {
+              show: true,
+              position: "top",
+              color: tc.violet,
+              fontWeight: 600,
+              fontSize: 11,
+              formatter: (p) => `${p.value} (${pct(p.value, totals[p.dataIndex])})`,
+            },
+            data: sflFixed,
+          },
+        ],
+      },
+      true
+    );
+
+    $("#multi-hunk-summary").innerHTML = `
+      <div class="mini-stat">
+        <div>PFL 未修复耦合多点</div>
+        <strong>${t.coupled.total - pfl.coupledFixed.total} / ${t.coupled.total}</strong>
+        <span class="muted">(${pct(t.coupled.total - pfl.coupledFixed.total, t.coupled.total)})</span>
+      </div>
+      <div class="mini-stat">
+        <div>SFL 未修复耦合多点</div>
+        <strong>${t.coupled.total - sfl.coupledFixed.total} / ${t.coupled.total}</strong>
+        <span class="muted">(${pct(t.coupled.total - sfl.coupledFixed.total, t.coupled.total)})</span>
+      </div>
+    `;
+  }
+
+  function renderDifficultyChart() {
+    const ch = getChart("chart-difficulty");
+    if (!ch) return;
+    const tc = getThemeColors();
+    const bundle = buildCombinedSetting(STATE.diffSetting);
+
+    const cnts = new Array(bundle.bugs.length).fill(0);
+    bundle.tools.forEach((t) => t.c.forEach((bi) => { cnts[bi]++; }));
+
+    const buckets = [
+      { label: "0 个工具\n(尚未解决)", status: "unsolved", count: 0, color: tc.rose },
+      { label: "仅 1 个\n(独有高难)", status: "hard1", count: 0, color: tc.amber },
+      { label: "2–5 个\n(较难)", status: "solved", count: 0, color: tc.violet },
+      { label: "6–15 个\n(中等)", status: "solved", count: 0, color: tc.primary },
+      { label: "16+ 个\n(高频修复)", status: "solved", count: 0, color: tc.emerald },
+    ];
+    cnts.forEach((n) => {
+      if (n === 0) buckets[0].count++;
+      else if (n === 1) buckets[1].count++;
+      else if (n <= 5) buckets[2].count++;
+      else if (n <= 15) buckets[3].count++;
+      else buckets[4].count++;
+    });
+
+    ch.setOption(
+      {
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          backgroundColor: tc.tooltipBg,
+          borderColor: tc.tooltipBorder,
+          textStyle: { color: tc.text },
+          formatter: (p) => {
+            const b = buckets[p[0].dataIndex];
+            return `<strong>${b.label.replace("\n", " ")}</strong><br/>缺陷数：<b>${b.count}</b> (${pct(b.count, bundle.bugs.length)})<br/><span style="opacity:.7">点击跳转到矩阵查看</span>`;
+          },
+        },
+        grid: { left: 48, right: 18, top: 28, bottom: 44 },
+        xAxis: {
+          type: "category",
+          data: buckets.map((b) => b.label),
+          axisLine: { lineStyle: { color: tc.grid } },
+          axisLabel: { color: tc.text, fontSize: 11.5, lineHeight: 15 },
+        },
+        yAxis: {
+          type: "value",
+          splitLine: { lineStyle: { color: tc.grid, type: "dashed" } },
+          axisLabel: { color: tc.muted },
+        },
+        series: [
+          {
+            type: "bar",
+            barMaxWidth: 42,
+            data: buckets.map((b) => ({
+              value: b.count,
+              itemStyle: { color: b.color, borderRadius: [6, 6, 0, 0] },
+            })),
+            label: { show: true, position: "top", color: tc.text, fontWeight: 600, fontSize: 12 },
+          },
+        ],
+      },
+      true
+    );
+
+    ch.off("click");
+    ch.on("click", (params) => {
+      const b = buckets[params.dataIndex];
+      STATE.mxSheet = STATE.diffSetting === "pfl" ? "d4jv1-pfl" : "d4jv1-sfl";
+      STATE.mxStatus = b.status;
+      STATE.mxProject = "all";
+      STATE.mxHunk = "all";
+      STATE.mxDep = "all";
+      syncMatrixInputs();
+      switchView("matrix");
+    });
+
+    $("#difficulty-summary").innerHTML = `
+      <div class="mini-stat">
+        <div>${STATE.diffSetting.toUpperCase()} 尚未攻克缺陷</div>
+        <strong>${buckets[0].count}</strong> <span class="muted">(${pct(buckets[0].count, bundle.bugs.length)})</span>
+      </div>
+      <div class="mini-stat">
+        <div>仅被单个工具独有攻克</div>
+        <strong>${buckets[1].count}</strong> <span class="muted">(${pct(buckets[1].count, bundle.bugs.length)})</span>
+      </div>
+    `;
+  }
+
+  function renderProjectsChart() {
+    const ch = getChart("chart-projects");
+    if (!ch) return;
+    const tc = getThemeColors();
+    const list = [...DATA.projects];
+
+    if (STATE.projSort === "total") list.sort((a, b) => a.total - b.total);
+    else if (STATE.projSort === "pflRate") list.sort((a, b) => a.pflFixed / a.total - b.pflFixed / b.total);
+    else list.sort((a, b) => (a.total - a.pflFixed) - (b.total - b.pflFixed));
+
+    ch.setOption(
+      {
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          backgroundColor: tc.tooltipBg,
+          borderColor: tc.tooltipBorder,
+          textStyle: { color: tc.text },
+          formatter: (params) => {
+            const p = list[params[0].dataIndex];
+            return `<strong>${p.label}</strong> (${p.version})<br/>
+              活跃缺陷总数：<b>${p.total}</b>（单点 ${p.type1} / 多点 ${p.type2}）<br/>
+              PFL 已修复：<b>${p.pflFixed}</b> (${pct(p.pflFixed, p.total)}) · 未修复 ${p.total - p.pflFixed}<br/>
+              SFL 已修复：<b>${p.sflFixed}</b> (${pct(p.sflFixed, p.total)})<br/>
+              <span style="opacity:.7">点击柱条在矩阵中查看该项目缺陷</span>`;
+          },
+        },
+        legend: { top: 0, textStyle: { color: tc.muted, fontSize: 12 } },
+        grid: { left: 132, right: 48, top: 36, bottom: 26 },
+        xAxis: {
+          type: "value",
+          splitLine: { lineStyle: { color: tc.grid, type: "dashed" } },
+          axisLabel: { color: tc.muted },
+        },
+        yAxis: {
+          type: "category",
+          data: list.map((p) => p.label),
+          axisLine: { lineStyle: { color: tc.grid } },
+          axisLabel: { color: tc.text, fontWeight: 500, fontSize: 12 },
+        },
+        series: [
+          {
+            name: "缺陷总数",
+            type: "bar",
+            barGap: "-100%",
+            barMaxWidth: 16,
+            z: 1,
+            itemStyle: { color: tc.slateLight, borderRadius: [0, 4, 4, 0] },
+            label: {
+              show: true,
+              position: "right",
+              color: tc.muted,
+              fontSize: 11,
+              formatter: (p) => {
+                const it = list[p.dataIndex];
+                return `${it.pflFixed}/${it.total} (${pct(it.pflFixed, it.total)})`;
+              },
+            },
+            data: list.map((p) => p.total),
+          },
+          {
+            name: "PFL 已修复",
+            type: "bar",
+            barGap: "-100%",
+            barMaxWidth: 16,
+            z: 2,
+            itemStyle: { color: tc.primary, opacity: 0.85, borderRadius: [0, 4, 4, 0] },
+            data: list.map((p) => p.pflFixed),
+          },
+          {
+            name: "SFL 已修复",
+            type: "bar",
+            barGap: "-100%",
+            barMaxWidth: 16,
+            z: 3,
+            itemStyle: { color: tc.emerald, borderRadius: [0, 4, 4, 0] },
+            data: list.map((p) => p.sflFixed),
+          },
+        ],
+      },
+      true
+    );
+
+    ch.off("click");
+    ch.on("click", (params) => {
+      const p = list[params.dataIndex];
+      STATE.mxSheet = p.version === "v1.2" ? "d4jv1-pfl" : "d4jv2-pfl";
+      STATE.mxProject = p.project;
+      STATE.mxStatus = "all";
+      STATE.mxHunk = "all";
+      STATE.mxDep = "all";
+      syncMatrixInputs();
+      switchView("matrix");
+    });
+  }
+
+  /* ========================================================================
+     VIEW 2: TOOL LEADERBOARD
+     ======================================================================== */
+  function renderLeaderboard() {
+    const bundle = getDatasetBundle(STATE.lbDataset);
+    const q = STATE.lbSearch.trim().toLowerCase();
+
+    let rows = bundle.tools.filter((t) => {
+      if (STATE.lbFilter === "new" && !t.isNew) return false;
+      if (STATE.lbFilter === "has-correct" && t.c.length === 0) return false;
+      if (STATE.lbFilter === "plausible-only" && t.labelMode !== "plausible-only") return false;
+      if (q && !t.name.toLowerCase().includes(q) && !(t.bib || "").toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const sortFns = {
+      correct: (a, b) => b.c.length - a.c.length || b.totalPlausible - a.totalPlausible,
+      totalPlausible: (a, b) => b.totalPlausible - a.totalPlausible || b.c.length - a.c.length,
+      type2: (a, b) => b.t2 - a.t2 || b.c.length - a.c.length,
+      coupled: (a, b) => b.cpl - a.cpl || b.c.length - a.c.length,
+      unique: (a, b) => b.uniq.length - a.uniq.length || b.c.length - a.c.length,
+      year: (a, b) => b.year - a.year || b.c.length - a.c.length,
+    };
+    rows.sort(sortFns[STATE.lbSort] || sortFns.correct);
+
+    // Chart Top 20
+    const top = rows.slice(0, 20).reverse();
+    $("#lb-chart-title").textContent = `Top ${top.length} 工具对比（共筛选出 ${rows.length} 个工具）`;
+    const ch = getChart("chart-leaderboard");
+    const tc = getThemeColors();
+
+    ch.setOption(
+      {
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          backgroundColor: tc.tooltipBg,
+          borderColor: tc.tooltipBorder,
+          textStyle: { color: tc.text },
+          formatter: (params) => {
+            const t = top[params[0].dataIndex];
+            return `<strong>${esc(t.name)}</strong> (${t.year})<br/>
+              Correct：<b>${t.c.length}</b>（单点 ${t.t1} / 多点 ${t.t2} / 独有 ${t.uniq.length}）<br/>
+              仅 Plausible：<b>${t.p.length}</b> · 总通过：<b>${t.totalPlausible}</b>`;
+          },
+        },
+        grid: { left: 195, right: 44, top: 14, bottom: 26 },
+        xAxis: {
+          type: "value",
+          splitLine: { lineStyle: { color: tc.grid, type: "dashed" } },
+          axisLabel: { color: tc.muted },
+        },
+        yAxis: {
+          type: "category",
+          data: top.map((t) => (t.isNew ? "★ " : "") + (t.name.length > 26 ? t.name.slice(0, 25) + "…" : t.name)),
+          axisLine: { lineStyle: { color: tc.grid } },
+          axisLabel: { color: tc.text, fontSize: 12 },
+        },
+        series: [
+          {
+            name: "Correct",
+            type: "bar",
+            stack: "total",
+            barMaxWidth: 16,
+            itemStyle: { color: tc.emerald },
+            data: top.map((t) => t.c.length),
+          },
+          {
+            name: "Plausible (仅通过)",
+            type: "bar",
+            stack: "total",
+            barMaxWidth: 16,
+            itemStyle: { color: tc.amber, borderRadius: [0, 4, 4, 0] },
+            label: {
+              show: true,
+              position: "right",
+              color: tc.muted,
+              fontSize: 11,
+              formatter: (p) => {
+                const t = top[p.dataIndex];
+                return t.c.length > 0 ? `${t.c.length}${t.p.length ? ` (+${t.p.length})` : ""}` : `${t.p.length}p`;
+              },
+            },
+            data: top.map((t) => t.p.length),
+          },
+        ],
+      },
+      true
+    );
+
+    ch.off("click");
+    ch.on("click", (params) => openToolDrawer(top[params.dataIndex], bundle));
+
+    // Table body
+    $("#lb-count").textContent = `显示 ${rows.length} / ${bundle.tools.length} 个工具`;
+    const tbody = $("#lb-tbody");
+    tbody.innerHTML = rows
+      .map((t, idx) => {
+        const v1Str = t.v1 ? `${t.v1.c} / ${t.v1.p}` : "—";
+        const v2Str = t.v2 ? `${t.v2.c} / ${t.v2.p}` : "—";
+        const links = t.meta
+          ? `<a href="${esc(t.meta.paperUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">论文</a> · <a href="${esc(t.meta.repoUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">仓库</a>`
+          : `<span class="muted">原表收录</span>`;
+        return `<tr class="clickable-row" data-tidx="${idx}">
+          <td class="num">${idx + 1}</td>
+          <td>
+            <span class="tool-name-cell">${esc(t.name)}</span>${t.isNew ? '<span class="badge-new">NEW</span>' : ""}
+            <span class="tool-bib">${esc(t.bib || "—")}</span>
+          </td>
+          <td class="num">${t.year}</td>
+          <td>${labelModeBadge(t.labelMode)}</td>
+          <td class="num">${v1Str}</td>
+          <td class="num">${v2Str}</td>
+          <td class="num"><strong style="color:var(--emerald)">${t.c.length}</strong></td>
+          <td class="num">${t.totalPlausible}</td>
+          <td class="num">${t.t1}</td>
+          <td class="num">${t.t2}</td>
+          <td class="num"><span class="uniq-pill ${t.uniq.length ? "" : "zero"}">${t.uniq.length}</span></td>
+          <td>${links}</td>
+        </tr>`;
+      })
+      .join("");
+
+    $$("#lb-tbody tr").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        const t = rows[Number(tr.dataset.tidx)];
+        if (t) openToolDrawer(t, bundle);
+      });
+    });
+  }
+
+  /* ========================================================================
+     VIEW 3: INTERACTIVE BUG × TOOL MATRIX
+     ======================================================================== */
+  function populateMatrixProjects() {
+    const sheet = DATA.sheets[STATE.mxSheet];
+    const projs = Array.from(new Set(sheet.bugs.map((b) => b.p)));
+    const sel = $("#mx-project");
+    const prev = STATE.mxProject;
+    sel.innerHTML = `<option value="all">全部项目 (${projs.length})</option>` + projs.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+    if (projs.includes(prev)) sel.value = prev;
+    else {
+      STATE.mxProject = "all";
+      sel.value = "all";
+    }
+  }
+
+  function syncMatrixInputs() {
+    $("#mx-sheet").value = STATE.mxSheet;
+    populateMatrixProjects();
+    $("#mx-hunk").value = STATE.mxHunk;
+    $("#mx-dep").value = STATE.mxDep;
+    $("#mx-status").value = STATE.mxStatus;
+    $("#mx-tool-scope").value = STATE.mxToolScope;
+    $("#mx-bug-search").value = STATE.mxBugSearch;
+    $("#mx-tool-search").value = STATE.mxToolSearch;
+  }
+
+  function getMatrixFiltered() {
+    const sheet = DATA.sheets[STATE.mxSheet];
+    // Precompute per-bug counts across ALL tools in this sheet
+    const bugC = new Array(sheet.bugs.length).fill(0);
+    const bugP = new Array(sheet.bugs.length).fill(0);
+    const toolLookups = sheet.tools.map((t) => {
+      const m = new Map();
+      t.c.forEach((i) => { m.set(i, "c"); bugC[i]++; });
+      t.p.forEach((i) => { if (!m.has(i)) { m.set(i, "p"); bugP[i]++; } });
+      return m;
+    });
+
+    const tq = STATE.mxToolSearch.trim().toLowerCase();
+    const visibleTools = [];
+    sheet.tools.forEach((t, ti) => {
+      if (STATE.mxToolScope === "recent" && t.year < 2024) return;
+      if (STATE.mxToolScope === "new" && !t.isNew) return;
+      if (tq && !t.name.toLowerCase().includes(tq) && !(t.bib || "").toLowerCase().includes(tq)) return;
+      visibleTools.push({ tool: t, lookup: toolLookups[ti] });
+    });
+
+    const bq = STATE.mxBugSearch.trim().toLowerCase();
+    const visibleBugs = [];
+    sheet.bugs.forEach((b, bi) => {
+      if (STATE.mxProject !== "all" && b.p !== STATE.mxProject) return;
+      if (STATE.mxHunk !== "all" && b.t !== STATE.mxHunk) return;
+      if (STATE.mxDep !== "all" && b.d !== STATE.mxDep) return;
+      if (bq && !b.id.toLowerCase().includes(bq)) return;
+      const c = bugC[bi];
+      const p = bugP[bi];
+      if (STATE.mxStatus === "unsolved" && (c > 0 || b.dep)) return;
+      if (STATE.mxStatus === "hard1" && (c !== 1 || b.dep)) return;
+      if (STATE.mxStatus === "plau-only" && !(c === 0 && p > 0)) return;
+      if (STATE.mxStatus === "solved" && c === 0) return;
+      visibleBugs.push({ bug: b, idx: bi, c, p });
+    });
+
+    return { sheet, visibleBugs, visibleTools };
+  }
+
+  function renderMatrix() {
+    populateMatrixProjects();
+    const { sheet, visibleBugs, visibleTools } = getMatrixFiltered();
+    $("#mx-count").textContent = `显示 ${visibleBugs.length} / ${sheet.bugs.length} 个缺陷 · ${visibleTools.length} / ${sheet.tools.length} 列工具`;
+
+    // Table Header
+    const thead = $("#mx-thead");
+    thead.innerHTML = `<tr>
+      <th class="sticky-1">Bug ID</th>
+      <th class="sticky-2">缺陷类型</th>
+      <th class="sticky-3" title="该工作表所有工具中标注为 correct 的总数">#Corr</th>
+      <th class="sticky-4" title="该工作表所有工具中仅标注为 plausible 的总数">#Plau</th>
+      ${visibleTools
+        .map(
+          ({ tool }, i) => `<th class="th-tool ${tool.isNew ? "new-col" : ""}" data-vti="${i}" title="${esc(tool.name)} (${tool.year}) · 点击查看详情">
+            <span class="th-tool-yr">${tool.year}${tool.isNew ? " ★" : ""}</span>
+            <span>${esc(tool.name)}</span>
+            <span class="th-tool-cnt">${tool.c.length}c${tool.p.length ? `/${tool.p.length}p` : ""}</span>
+          </th>`
+        )
+        .join("")}
+    </tr>`;
+
+    // Table Body
+    const tbody = $("#mx-tbody");
+    if (visibleBugs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="${4 + visibleTools.length}" style="padding:36px;color:var(--text-muted)">没有匹配当前筛选条件的缺陷，请尝试调整筛选条件。</td></tr>`;
+      return;
+    }
+
+    const htmlRows = visibleBugs.map(({ bug, idx, c, p }) => {
+      const cells = visibleTools
+        .map(({ lookup }) => {
+          const st = lookup.get(idx);
+          if (st === "c") return '<td><span class="cell-pill c">C</span></td>';
+          if (st === "p") return '<td><span class="cell-pill p">P</span></td>';
+          return "<td></td>";
+        })
+        .join("");
+      return `<tr>
+        <td class="sticky-1"><button class="matrix-bug-btn" data-bid="${esc(bug.id)}">${esc(bug.id)}</button></td>
+        <td class="sticky-2">${bugTypeBadge(bug)}</td>
+        <td class="sticky-3" style="color:${c > 0 ? "var(--emerald)" : "var(--rose)"};font-weight:700">${c}</td>
+        <td class="sticky-4" style="color:var(--amber)">${p}</td>
+        ${cells}
+      </tr>`;
+    });
+    tbody.innerHTML = htmlRows.join("");
+
+    // Bind bug click -> drawer
+    $$("#mx-tbody .matrix-bug-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openBugDrawer(btn.dataset.bid));
+    });
+    // Bind tool header click -> drawer
+    const sheetBundle = getDatasetBundle(STATE.mxSheet);
+    $$("#mx-thead .th-tool").forEach((th) => {
+      th.addEventListener("click", () => {
+        const t = visibleTools[Number(th.dataset.vti)].tool;
+        const match = sheetBundle.tools.find((x) => x.name === t.name && x.bib === t.bib);
+        if (match) openToolDrawer(match, sheetBundle);
+      });
+    });
+  }
+
+  function exportMatrixCSV() {
+    const { visibleBugs, visibleTools } = getMatrixFiltered();
+    const header = ["Bug_ID", "Project", "Bug_Type", "Dependency", "All_Correct_Count", "All_Plausible_Count", ...visibleTools.map((x) => x.tool.name)];
+    const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [header.map(csvEsc).join(",")];
+    visibleBugs.forEach(({ bug, idx, c, p }) => {
+      const row = [
+        bug.id, bug.p, bug.t, bug.d, c, p,
+        ...visibleTools.map(({ lookup }) => {
+          const st = lookup.get(idx);
+          return st === "c" ? "correct" : st === "p" ? "plausible" : "";
+        }),
+      ];
+      lines.push(row.map(csvEsc).join(","));
+    });
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${STATE.mxSheet}_filtered_${visibleBugs.length}bugs.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`已导出 ${visibleBugs.length} 个缺陷 × ${visibleTools.length} 个工具`);
+  }
+
+  /* ========================================================================
+     VIEW 4: TOOL COMPARISON & COMPLEMENTARITY
+     ======================================================================== */
+  function initCompareDefaults() {
+    const bundle = getDatasetBundle(STATE.cmpDataset);
+    // Keep only keys still present in current bundle
+    const valid = new Set(bundle.tools.map((t) => t.key));
+    STATE.cmpSelected = STATE.cmpSelected.filter((k) => valid.has(k));
+
+    if (STATE.cmpSelected.length < 2) {
+      const sorted = [...bundle.tools].sort((a, b) => b.c.length - a.c.length || b.totalPlausible - a.totalPlausible);
+      STATE.cmpSelected = sorted.slice(0, Math.min(4, sorted.length)).map((t) => t.key);
+    }
+  }
+
+  function renderCompare() {
+    initCompareDefaults();
+    const bundle = getDatasetBundle(STATE.cmpDataset);
+    const byKey = new Map(bundle.tools.map((t) => [t.key, t]));
+
+    // Dropdown for adding tools
+    const sel = $("#cmp-add-tool");
+    const sortedOpts = [...bundle.tools].sort((a, b) => b.year - a.year || b.c.length - a.c.length);
+    sel.innerHTML =
+      `<option value="">+ 选择要加入对比的工具…</option>` +
+      sortedOpts
+        .filter((t) => !STATE.cmpSelected.includes(t.key))
+        .map((t) => `<option value="${esc(t.key)}">[${t.year}] ${esc(t.name)} (${t.c.length}c / ${t.p.length}p)</option>`)
+        .join("");
+    sel.disabled = STATE.cmpSelected.length >= 4;
+
+    const selectedTools = STATE.cmpSelected.map((k) => byKey.get(k)).filter(Boolean);
+
+    // Chips
+    $("#cmp-selected-chips").innerHTML = selectedTools
+      .map(
+        (t, idx) => `<span class="tool-chip">
+          <i class="tool-chip-dot" style="background:${COMPARE_COLORS[idx % COMPARE_COLORS.length]}"></i>
+          <span>${esc(t.name)}</span>
+          <span class="muted">(${t.year})</span>
+          <button data-rm="${esc(t.key)}" title="移除">✕</button>
+        </span>`
+      )
+      .join("");
+
+    $$("#cmp-selected-chips button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        STATE.cmpSelected = STATE.cmpSelected.filter((k) => k !== btn.dataset.rm);
+        renderCompare();
+      });
+    });
+
+    if (selectedTools.length === 0) {
+      $("#cmp-kpi-grid").innerHTML = `<div class="card">请至少选择 1 个工具开始对比。</div>`;
+      return;
+    }
+
+    // Compute sets per tool
+    const getBugSet = (t) => new Set(STATE.cmpLabel === "correct" ? t.c : [...t.c, ...t.p]);
+    const toolSets = selectedTools.map((t) => getBugSet(t));
+    const unionSet = new Set();
+    toolSets.forEach((s) => s.forEach((i) => unionSet.add(i)));
+
+    const interSet = new Set(Array.from(toolSets[0]).filter((i) => toolSets.every((s) => s.has(i))));
+    const exclusives = toolSets.map((s, idx) => {
+      const ex = new Set();
+      s.forEach((i) => {
+        if (toolSets.every((other, oi) => oi === idx || !other.has(i))) ex.add(i);
+      });
+      return ex;
+    });
+
+    // KPI Cards
+    const kpiItems = [
+      {
+        title: "并集总修复（Union）",
+        val: unionSet.size,
+        sub: `占当前基准 ${pct(unionSet.size, bundle.bugs.length)}（${bundle.bugs.length} 缺陷）`,
+        badge: `${selectedTools.length} 工具协同`,
+        cls: "primary",
+      },
+      {
+        title: "共同修复（Intersection）",
+        val: interSet.size,
+        sub: `占并集 ${pct(interSet.size, unionSet.size)}`,
+        badge: "全部重叠",
+        cls: "emerald",
+      },
+      ...selectedTools.slice(0, 2).map((t, i) => ({
+        title: `仅 ${t.name} 独有`,
+        val: exclusives[i].size,
+        sub: `工具总数 ${toolSets[i].size} · 独有占比 ${pct(exclusives[i].size, toolSets[i].size)}`,
+        badge: "Exclusive",
+        cls: i === 0 ? "violet" : "amber",
+      })),
+    ];
+
+    $("#cmp-kpi-grid").innerHTML = kpiItems
+      .map(
+        (k) => `<div class="kpi-card">
+          <div class="kpi-label"><span>${esc(k.title)}</span><span class="kpi-pct ${k.cls}">${esc(k.badge)}</span></div>
+          <div class="kpi-value">${k.val}</div>
+          <div class="kpi-sub">${esc(k.sub)}</div>
+        </div>`
+      )
+      .join("");
+
+    // Chart 1: By Type (Type1 / Independent / Coupled)
+    const tc = getThemeColors();
+    const chType = getChart("chart-cmp-type");
+    const typeCats = ["Type1 单点", "Type2 Independent", "Type2 Coupled"];
+    const countByType = (set) => {
+      let a = 0, b = 0, c = 0;
+      set.forEach((bi) => {
+        const bug = bundle.bugs[bi];
+        if (bug.t === "Type1") a++;
+        else if (bug.d === "independent") b++;
+        else c++;
+      });
+      return [a, b, c];
+    };
+
+    chType.setOption(
+      {
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, backgroundColor: tc.tooltipBg, borderColor: tc.tooltipBorder, textStyle: { color: tc.text } },
+        legend: { top: 0, textStyle: { color: tc.muted, fontSize: 11.5 } },
+        grid: { left: 46, right: 16, top: 44, bottom: 28 },
+        xAxis: { type: "category", data: typeCats, axisLine: { lineStyle: { color: tc.grid } }, axisLabel: { color: tc.text, fontWeight: 600 } },
+        yAxis: { type: "value", splitLine: { lineStyle: { color: tc.grid, type: "dashed" } }, axisLabel: { color: tc.muted } },
+        series: [
+          ...selectedTools.map((t, i) => ({
+            name: t.name,
+            type: "bar",
+            barMaxWidth: 26,
+            itemStyle: { color: COMPARE_COLORS[i], borderRadius: [4, 4, 0, 0] },
+            label: { show: true, position: "top", fontSize: 10.5, color: tc.muted },
+            data: countByType(toolSets[i]),
+          })),
+          {
+            name: "Union 并集",
+            type: "bar",
+            barMaxWidth: 26,
+            itemStyle: { color: tc.slate, borderRadius: [4, 4, 0, 0] },
+            label: { show: true, position: "top", fontSize: 10.5, color: tc.text, fontWeight: 600 },
+            data: countByType(unionSet),
+          },
+        ],
+      },
+      true
+    );
+
+    // Chart 2: By Project (top 10 projects by union size)
+    const projUnion = new Map();
+    unionSet.forEach((bi) => {
+      const p = bundle.bugs[bi].p;
+      projUnion.set(p, (projUnion.get(p) || 0) + 1);
+    });
+    const topProjs = Array.from(projUnion.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map((x) => x[0]);
+
+    const chProj = getChart("chart-cmp-proj");
+    chProj.setOption(
+      {
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, backgroundColor: tc.tooltipBg, borderColor: tc.tooltipBorder, textStyle: { color: tc.text } },
+        legend: { top: 0, textStyle: { color: tc.muted, fontSize: 11.5 } },
+        grid: { left: 46, right: 16, top: 44, bottom: 52 },
+        xAxis: {
+          type: "category",
+          data: topProjs,
+          axisLine: { lineStyle: { color: tc.grid } },
+          axisLabel: { color: tc.text, fontSize: 11, rotate: 28 },
+        },
+        yAxis: { type: "value", splitLine: { lineStyle: { color: tc.grid, type: "dashed" } }, axisLabel: { color: tc.muted } },
+        series: selectedTools.map((t, i) => ({
+          name: t.name,
+          type: "bar",
+          barMaxWidth: 20,
+          itemStyle: { color: COMPARE_COLORS[i], borderRadius: [4, 4, 0, 0] },
+          data: topProjs.map((pr) => Array.from(toolSets[i]).filter((bi) => bundle.bugs[bi].p === pr).length),
+        })),
+      },
+      true
+    );
+
+    // Set Explorer Tabs
+    const sets = [
+      { id: "union", label: `并集 Union (${unionSet.size})`, indices: Array.from(unionSet) },
+      { id: "inter", label: `共同修复 Intersection (${interSet.size})`, indices: Array.from(interSet) },
+      ...selectedTools.map((t, i) => ({
+        id: `ex-${i}`,
+        label: `仅 ${t.name} 独有 (${exclusives[i].size})`,
+        indices: Array.from(exclusives[i]),
+      })),
+    ];
+    if (!sets.some((s) => s.id === STATE.cmpActiveSet)) STATE.cmpActiveSet = "union";
+
+    $("#cmp-set-tabs").innerHTML = sets
+      .map((s) => `<button class="set-tab ${s.id === STATE.cmpActiveSet ? "active" : ""}" data-sid="${s.id}">${esc(s.label)}</button>`)
+      .join("");
+
+    $$("#cmp-set-tabs .set-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        STATE.cmpActiveSet = btn.dataset.sid;
+        renderCompare();
+      });
+    });
+
+    const curSet = sets.find((s) => s.id === STATE.cmpActiveSet) || sets[0];
+    const sortedBugObjs = curSet.indices
+      .map((bi) => bundle.bugs[bi])
+      .sort((a, b) => a.p.localeCompare(b.p) || Number(a.id.split("_")[1]) - Number(b.id.split("_")[1]));
+
+    const cloud = $("#cmp-bug-cloud");
+    if (sortedBugObjs.length === 0) {
+      cloud.innerHTML = `<span class="muted">该集合暂无缺陷。</span>`;
+    } else {
+      cloud.innerHTML = sortedBugObjs
+        .map((b) => {
+          const cls = b.t === "Type1" ? "t1" : b.d === "independent" ? "ind" : "cpl";
+          return `<button class="bug-chip ${cls}" data-bid="${esc(b.id)}" title="${b.t} · ${b.d}">${esc(b.id)}</button>`;
+        })
+        .join("");
+      $$("#cmp-bug-cloud .bug-chip").forEach((btn) => {
+        btn.addEventListener("click", () => openBugDrawer(btn.dataset.bid));
+      });
+    }
+
+    $("#cmp-copy-bugs").onclick = () => {
+      const txt = sortedBugObjs.map((b) => b.id).join("\n");
+      navigator.clipboard.writeText(txt).then(() => showToast(`已复制 ${sortedBugObjs.length} 个 Bug ID`));
+    };
+  }
+
+  /* ========================================================================
+     VIEW 5: DATA SOURCES & METHODOLOGY
+     ======================================================================== */
+  function renderSources() {
+    const fmtCnt = (obj) => {
+      if (!obj) return '<span class="muted">—</span>';
+      return `<strong style="color:var(--emerald)">${obj.c}</strong> + ${obj.p} = ${obj.c + obj.p}`;
+    };
+
+    $("#src-added-tbody").innerHTML = DATA.supplementedWorks
+      .map((w) => {
+        const v1 = w.v1Pfl || w.v1Sfl;
+        const v2 = w.v2Pfl || w.v2Sfl;
+        const flTag = w.v1Sfl || w.v2Sfl ? '<span class="badge badge-ind">SFL/AutoFL</span>' : '<span class="badge badge-t1">PFL</span>';
+        return `<tr>
+          <td class="num">${w.year || "—"}</td>
+          <td><span class="tool-name-cell">${esc(w.name)}</span><span class="tool-bib">${esc(w.bib || "")}</span></td>
+          <td>
+            <a href="${esc(w.paperUrl)}" target="_blank" rel="noopener"><strong>${esc(w.venue)}</strong></a>
+            <div class="muted" style="max-width:300px">${esc(w.paperTitle)}</div>
+          </td>
+          <td>${flTag} ${labelModeBadge(w.labelMode)}<div class="muted" style="margin-top:3px">${esc(w.flDetail)}</div></td>
+          <td class="num">${fmtCnt(v1)}</td>
+          <td class="num">${fmtCnt(v2)}</td>
+          <td>
+            <a href="${esc(w.repoUrl)}" target="_blank" rel="noopener">${esc(w.repoUrl.replace(/^https?:\/\//, ""))}</a>
+            <div class="muted" style="font-family:var(--font-mono);font-size:11px;max-width:290px;word-break:break-all">${esc(w.sourcePath)}</div>
+          </td>
+        </tr>`;
+      })
+      .join("");
+
+    $("#src-excluded-tbody").innerHTML = DATA.auditedNotAdded
+      .map(
+        (x) => `<tr>
+          <td><strong>${esc(x.name)}</strong></td>
+          <td><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.venue)} ↗</a></td>
+          <td>${esc(x.reason)}</td>
+        </tr>`
+      )
+      .join("");
+  }
+
+  /* ========================================================================
+     DETAIL DRAWER (BUG DETAIL & TOOL DETAIL)
+     ======================================================================== */
+  function openDrawer(kicker, title, html) {
+    $("#drawer-kicker").textContent = kicker;
+    $("#drawer-title").textContent = title;
+    $("#drawer-body").innerHTML = html;
+    $("#drawer-backdrop").classList.add("open");
+    $("#detail-drawer").classList.add("open");
+    $("#detail-drawer").setAttribute("aria-hidden", "false");
+  }
+
+  function closeDrawer() {
+    $("#drawer-backdrop").classList.remove("open");
+    $("#detail-drawer").classList.remove("open");
+    $("#detail-drawer").setAttribute("aria-hidden", "true");
+  }
+
+  function openBugDrawer(bugId) {
+    // Locate bug in v1 or v2
+    let version = "v1.2";
+    let pflKey = "d4jv1-pfl";
+    let sflKey = "d4jv1-sfl";
+    let idx = DATA.sheets["d4jv1-pfl"].bugs.findIndex((b) => b.id === bugId);
+    if (idx === -1) {
+      version = "v2.0";
+      pflKey = "d4jv2-pfl";
+      sflKey = "d4jv2-sfl";
+      idx = DATA.sheets["d4jv2-pfl"].bugs.findIndex((b) => b.id === bugId);
+    }
+    if (idx === -1) return;
+
+    const bug = DATA.sheets[pflKey].bugs[idx];
+    const collect = (sk) => {
+      const corr = [];
+      const plau = [];
+      DATA.sheets[sk].tools.forEach((t) => {
+        if (t.c.includes(idx)) corr.push(t);
+        else if (t.p.includes(idx)) plau.push(t);
+      });
+      return { corr, plau };
+    };
+
+    const pfl = collect(pflKey);
+    const sfl = collect(sflKey);
+    const firstPflYr = pfl.corr.length ? Math.min(...pfl.corr.map((t) => t.year)) : null;
+    const firstSflYr = sfl.corr.length ? Math.min(...sfl.corr.map((t) => t.year)) : null;
+
+    const renderTags = (list, cls) =>
+      list.length
+        ? `<div class="tag-list">${list.map((t) => `<span class="tool-tag ${cls}">${esc(t.name)} (${t.year})</span>`).join("")}</div>`
+        : `<p class="muted">无</p>`;
+
+    openDrawer(
+      `Defects4J ${version} · ${bug.p}`,
+      bug.id,
+      `
+      <div class="drawer-section">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          ${bugTypeBadge(bug)}
+          <span class="badge badge-depr">首次 PFL 攻克：${firstPflYr || "尚未攻克"}</span>
+          <span class="badge badge-depr">首次 SFL 攻克：${firstSflYr || "尚未攻克"}</span>
+        </div>
+      </div>
+      <div class="drawer-section">
+        <h3>PFL · Correct 修复 (${pfl.corr.length})</h3>
+        ${renderTags(pfl.corr, "c")}
+      </div>
+      <div class="drawer-section">
+        <h3>PFL · 仅 Plausible (${pfl.plau.length})</h3>
+        ${renderTags(pfl.plau, "p")}
+      </div>
+      <div class="drawer-section">
+        <h3>SFL · Correct 修复 (${sfl.corr.length})</h3>
+        ${renderTags(sfl.corr, "c")}
+      </div>
+      <div class="drawer-section">
+        <h3>SFL · 仅 Plausible (${sfl.plau.length})</h3>
+        ${renderTags(sfl.plau, "p")}
+      </div>
+      `
+    );
+  }
+
+  function openToolDrawer(tool, bundle) {
+    // Per-project breakdown
+    const projCounts = new Map();
+    tool.c.forEach((bi) => {
+      const p = bundle.bugs[bi].p;
+      projCounts.set(p, (projCounts.get(p) || 0) + 1);
+    });
+    const projRows = Array.from(projCounts.entries()).sort((a, b) => b[1] - a[1]);
+    const uniqBugs = tool.uniq.map((bi) => bundle.bugs[bi]);
+
+    const metaHtml = tool.meta
+      ? `<div class="drawer-section">
+          <h3>来源与论文信息</h3>
+          <p style="margin:0 0 6px"><strong>${esc(tool.meta.paperTitle)}</strong> (${esc(tool.meta.venue)})</p>
+          <p class="muted" style="margin:0 0 8px">FL 设定：${esc(tool.meta.flDetail)}<br>文件路径：<code>${esc(tool.meta.sourcePath)}</code></p>
+          <div style="display:flex;gap:8px">
+            <a class="btn btn-outline btn-sm" href="${esc(tool.meta.paperUrl)}" target="_blank" rel="noopener">查看论文 ↗</a>
+            <a class="btn btn-outline btn-sm" href="${esc(tool.meta.repoUrl)}" target="_blank" rel="noopener">开源仓库 ↗</a>
+          </div>
+        </div>`
+      : "";
+
+    openDrawer(
+      `${bundle.setting.toUpperCase()} · ${tool.year} · ${tool.bib || "N/A"}`,
+      tool.name,
+      `
+      <div class="drawer-section">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          ${labelModeBadge(tool.labelMode)}
+          ${tool.isNew ? '<span class="badge-new">2024–2026 新增</span>' : ""}
+        </div>
+        <div class="mini-stats-row" style="margin-top:6px;border-top:none;padding-top:0">
+          <div class="mini-stat"><div>Correct 修复</div><strong>${tool.c.length}</strong> <span class="muted">(T1: ${tool.t1} / T2: ${tool.t2})</span></div>
+          <div class="mini-stat"><div>总 Plausible</div><strong>${tool.totalPlausible}</strong> <span class="muted">(仅 Plau: ${tool.p.length})</span></div>
+          <div class="mini-stat"><div>多点 Independent / Coupled</div><strong>${tool.ind} / ${tool.cpl}</strong></div>
+          <div class="mini-stat"><div>独有正确修复 (Unique)</div><strong>${tool.uniq.length}</strong></div>
+        </div>
+      </div>
+      ${metaHtml}
+      <div class="drawer-section">
+        <h3>独有正确修复列表 (${uniqBugs.length}) ${uniqBugs.length ? '<button class="btn btn-ghost btn-sm" id="drawer-copy-uniq">复制</button>' : ""}</h3>
+        ${
+          uniqBugs.length
+            ? `<div class="bug-chip-cloud">${uniqBugs
+                .map((b) => `<button class="bug-chip ${b.t === "Type1" ? "t1" : b.d === "independent" ? "ind" : "cpl"}" data-bid="${esc(b.id)}">${esc(b.id)}</button>`)
+                .join("")}</div>`
+            : '<p class="muted">当前数据集范围内无该工具独有修复的缺陷。</p>'
+        }
+      </div>
+      <div class="drawer-section">
+        <h3>各项目 Correct 分布</h3>
+        ${
+          projRows.length
+            ? `<div class="tag-list">${projRows.map(([p, n]) => `<span class="tool-tag c">${esc(p)}: ${n}</span>`).join("")}</div>`
+            : '<p class="muted">无 Correct 标注缺陷（可能为 plausible only）。</p>'
+        }
+      </div>
+      `
+    );
+
+    const copyBtn = $("#drawer-copy-uniq");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", () => {
+        navigator.clipboard.writeText(uniqBugs.map((b) => b.id).join("\n")).then(() => showToast(`已复制 ${uniqBugs.length} 个独有 Bug ID`));
+      });
+    }
+    $$("#drawer-body .bug-chip").forEach((btn) => {
+      btn.addEventListener("click", () => openBugDrawer(btn.dataset.bid));
+    });
+  }
+
+  /* ========================================================================
+     NAVIGATION, THEME & EVENT WIRING
+     ======================================================================== */
+  function switchView(view) {
+    STATE.view = view;
+    if (location.hash !== `#${view}`) {
+      history.replaceState(null, "", `#${view}`);
+    }
+    $$(".nav-tab").forEach((b) => {
+      const active = b.dataset.view === view;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+    $$(".view-section").forEach((sec) => {
+      const show = sec.id === `view-${view}`;
+      sec.style.display = show ? "block" : "none";
+      sec.classList.toggle("active", show);
+    });
+
+    if (view === "overview") renderOverview();
+    else if (view === "leaderboard") renderLeaderboard();
+    else if (view === "matrix") renderMatrix();
+    else if (view === "compare") renderCompare();
+    else if (view === "sources") renderSources();
+
+    setTimeout(resizeAllCharts, 20);
+  }
+
+  function applyTheme(theme) {
+    STATE.theme = theme;
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("apr-theme", theme);
+    $("#theme-icon-sun").style.display = theme === "light" ? "block" : "none";
+    $("#theme-icon-moon").style.display = theme === "dark" ? "block" : "none";
+    if (DATA) switchView(STATE.view);
+  }
+
+  function bindSegmented(containerId, stateKey, onChange) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        el.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        STATE[stateKey] = btn.dataset.val;
+        onChange();
+      });
+    });
+  }
+
+  function wireEvents() {
+    $$(".nav-tab").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+    $("#brand-home").addEventListener("click", () => switchView("overview"));
+    $("#theme-toggle").addEventListener("click", () => applyTheme(STATE.theme === "light" ? "dark" : "light"));
+
+    // Overview segmented controls
+    bindSegmented("trend-setting-seg", "trendSetting", renderYearlyTrendChart);
+    bindSegmented("trend-scope-seg", "trendScope", renderYearlyTrendChart);
+    bindSegmented("trend-metric-seg", "trendMetric", renderYearlyTrendChart);
+    bindSegmented("diff-setting-seg", "diffSetting", renderDifficultyChart);
+    bindSegmented("proj-sort-seg", "projSort", renderProjectsChart);
+
+    // Leaderboard controls
+    $("#lb-dataset").addEventListener("change", (e) => { STATE.lbDataset = e.target.value; renderLeaderboard(); });
+    $("#lb-sort").addEventListener("change", (e) => { STATE.lbSort = e.target.value; renderLeaderboard(); });
+    $("#lb-filter").addEventListener("change", (e) => { STATE.lbFilter = e.target.value; renderLeaderboard(); });
+    $("#lb-search").addEventListener("input", (e) => { STATE.lbSearch = e.target.value; renderLeaderboard(); });
+
+    // Matrix controls
+    $("#mx-sheet").addEventListener("change", (e) => { STATE.mxSheet = e.target.value; STATE.mxProject = "all"; renderMatrix(); });
+    $("#mx-project").addEventListener("change", (e) => { STATE.mxProject = e.target.value; renderMatrix(); });
+    $("#mx-hunk").addEventListener("change", (e) => { STATE.mxHunk = e.target.value; renderMatrix(); });
+    $("#mx-dep").addEventListener("change", (e) => { STATE.mxDep = e.target.value; renderMatrix(); });
+    $("#mx-status").addEventListener("change", (e) => { STATE.mxStatus = e.target.value; renderMatrix(); });
+    $("#mx-tool-scope").addEventListener("change", (e) => { STATE.mxToolScope = e.target.value; renderMatrix(); });
+    $("#mx-bug-search").addEventListener("input", (e) => { STATE.mxBugSearch = e.target.value; renderMatrix(); });
+    $("#mx-tool-search").addEventListener("input", (e) => { STATE.mxToolSearch = e.target.value; renderMatrix(); });
+    $("#mx-reset-btn").addEventListener("click", () => {
+      STATE.mxProject = "all";
+      STATE.mxHunk = "all";
+      STATE.mxDep = "all";
+      STATE.mxStatus = "all";
+      STATE.mxToolScope = "recent";
+      STATE.mxBugSearch = "";
+      STATE.mxToolSearch = "";
+      syncMatrixInputs();
+      renderMatrix();
+    });
+    $("#mx-export-csv").addEventListener("click", exportMatrixCSV);
+
+    // Compare controls
+    $("#cmp-dataset").addEventListener("change", (e) => {
+      STATE.cmpDataset = e.target.value;
+      STATE.cmpSelected = [];
+      renderCompare();
+    });
+    $("#cmp-label").addEventListener("change", (e) => { STATE.cmpLabel = e.target.value; renderCompare(); });
+    $("#cmp-add-tool").addEventListener("change", (e) => {
+      const k = e.target.value;
+      if (k && !STATE.cmpSelected.includes(k) && STATE.cmpSelected.length < 4) {
+        STATE.cmpSelected.push(k);
+        renderCompare();
+      }
+      e.target.value = "";
+    });
+
+    // Drawer close
+    $("#drawer-close").addEventListener("click", closeDrawer);
+    $("#drawer-backdrop").addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeAllCharts._t);
+      resizeAllCharts._t = setTimeout(resizeAllCharts, 120);
+    });
+  }
+
+  /* -------------------- Bootstrap -------------------- */
+  let BOOTED = false;
+  async function boot() {
+    if (BOOTED) return;
+    BOOTED = true;
+    applyTheme(STATE.theme);
+    wireEvents();
+    try {
+      const resp = await fetch("data/d4j_data.json");
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      DATA = await resp.json();
+      $("#loading-state").style.display = "none";
+      const hashView = (location.hash || "").replace("#", "");
+      const validViews = ["overview", "leaderboard", "matrix", "compare", "sources"];
+      switchView(validViews.includes(hashView) ? hashView : "overview");
+    } catch (err) {
+      $("#loading-state").innerHTML = `<p style="color:var(--rose)">数据加载失败：${esc(err.message)}<br><small>若在本地直接双击打开，请通过本地 HTTP 服务访问（如 <code>python3 -m http.server</code>）。</small></p>`;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", boot);
+})();

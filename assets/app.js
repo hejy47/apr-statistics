@@ -7,7 +7,7 @@
   let BENCHMARKS = null;
   let DATA = null;
   const BENCH_DATA_CACHE = new Map();
-  const DATA_VERSION = "20260707";
+  const DATA_VERSION = "20260708";
   const CHARTS = {};
   const PATCH_CACHE = new Map();
   const DRAWER_NAV = { list: [], idx: -1, diffMode: "rendered" };
@@ -1009,6 +1009,26 @@
     });
   }
 
+  function venueShort(venue) {
+    if (!venue) return "—";
+    let s = String(venue).trim();
+    if (/^arXiv\b/i.test(s)) return "arXiv";
+    s = s.replace(/^(?:ACM|IEEE)\s+/i, "");
+    s = s.replace(/\s+(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+)?\d{4}.*$/i, "");
+    return s.trim() || "—";
+  }
+
+  function venueBadge(meta) {
+    const raw = meta && meta.venue ? meta.venue : "";
+    const abbr = venueShort(raw);
+    if (abbr === "—") return '<span class="muted">—</span>';
+    const isPreprint = abbr === "arXiv";
+    const isJournal = /^(TOSEM|TSE|EMSE|JSS|ASEJ)$/i.test(abbr);
+    const cls = isPreprint ? "badge-venue-preprint" : isJournal ? "badge-venue-journal" : "";
+    const tip = meta && meta.paperTitle ? `${raw} · ${meta.paperTitle}` : raw;
+    return `<span class="badge badge-venue ${cls}" title="${esc(tip)}">${esc(abbr)}</span>`;
+  }
+
   /* ========================================================================
      VIEW 2: TOOL LEADERBOARD
      ======================================================================== */
@@ -1020,7 +1040,16 @@
       if (STATE.lbFilter === "new" && !t.isNew) return false;
       if (STATE.lbFilter === "has-correct" && t.c.length === 0) return false;
       if (STATE.lbFilter === "plausible-only" && t.labelMode !== "plausible-only") return false;
-      if (q && !t.name.toLowerCase().includes(q) && !(t.bib || "").toLowerCase().includes(q)) return false;
+      if (q) {
+        const vFull = ((t.meta && t.meta.venue) || "").toLowerCase();
+        const vAbbr = venueShort(vFull).toLowerCase();
+        if (
+          !t.name.toLowerCase().includes(q) &&
+          !(t.bib || "").toLowerCase().includes(q) &&
+          !vFull.includes(q) &&
+          !vAbbr.includes(q)
+        ) return false;
+      }
       return true;
     });
 
@@ -1052,7 +1081,8 @@
           textStyle: { color: tc.text },
           formatter: (params) => {
             const t = top[params[0].dataIndex];
-            return `<strong>${esc(t.name)}</strong> (${t.year})<br/>
+            const v = venueShort(t.meta && t.meta.venue);
+            return `<strong>${esc(t.name)}</strong> (${v !== "—" ? `${esc(v)}, ` : ""}${t.year})<br/>
               Correct：<b>${t.c.length}</b>（单点 ${t.t1} / 多点 ${t.t2} / 独有 ${t.uniq.length}）<br/>
               仅 Plausible：<b>${t.p.length}</b> · 总通过：<b>${t.totalPlausible}</b>`;
           },
@@ -1124,6 +1154,7 @@
             <span class="tool-name-cell">${esc(t.name)}</span>${t.isNew ? '<span class="badge-new">NEW</span>' : ""}
             <span class="tool-bib">${esc(t.bib || "—")}</span>
           </td>
+          <td>${venueBadge(t.meta)}</td>
           <td class="num">${t.year}</td>
           <td>${labelModeBadge(t.labelMode)}</td>
           <td class="num">${v1Str}</td>

@@ -564,6 +564,23 @@ code {
 .badge-sf { background: rgba(8, 145, 178, 0.13); color: var(--cyan); }
 .badge-mf { background: var(--amber-soft); color: var(--amber); }
 .badge-depr { background: var(--surface-subtle); color: var(--text-muted); }
+.badge-venue {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.badge-venue-journal {
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+.badge-venue-preprint {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
 
 /* Data Tables */
 .table-wrap {

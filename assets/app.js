@@ -17,6 +17,7 @@
     trendSetting: "pfl",
     trendScope: "all",
     trendMetric: "count",
+    multiDim: "dep",
     diffSetting: "pfl",
     projSort: "total",
     // Leaderboard controls
@@ -29,6 +30,7 @@
     mxProject: "all",
     mxHunk: "all",
     mxDep: "all",
+    mxFunc: "all",
     mxStatus: "all",
     mxToolScope: "recent",
     mxBugSearch: "",
@@ -36,6 +38,7 @@
     // Compare controls
     cmpDataset: "pfl-all",
     cmpLabel: "correct",
+    cmpTypeDim: "dep",
     cmpSelected: [],
     cmpActiveSet: "union",
   };
@@ -123,6 +126,12 @@
     return '<span class="badge badge-cpl">Coupled</span>';
   }
 
+  function funcScopeBadge(b, shortLabel = false) {
+    if (b.dep) return "";
+    if (b.f === "sf") return `<span class="badge badge-sf">${shortLabel ? "SF" : "Single-Function"}</span>`;
+    return `<span class="badge badge-mf">${shortLabel ? "MF" : "Multi-Function"}</span>`;
+  }
+
   /* -------------------- Merged Dataset Helpers -------------------- */
   function buildCombinedSetting(setting) {
     const k1 = setting === "pfl" ? "d4jv1-pfl" : "d4jv1-sfl";
@@ -195,7 +204,7 @@
     const tools = order.map((e) => {
       const cArr = Array.from(e.cSet);
       const pArr = Array.from(e.pSet).filter((i) => !e.cSet.has(i));
-      let t1 = 0, t2 = 0, ind = 0, cpl = 0;
+      let t1 = 0, t2 = 0, ind = 0, cpl = 0, t2sf = 0, t2mf = 0;
       const uniq = [];
       cArr.forEach((bi) => {
         const b = bugs[bi];
@@ -204,6 +213,8 @@
           t2++;
           if (b.d === "independent") ind++;
           else cpl++;
+          if (b.f === "sf") t2sf++;
+          else t2mf++;
         }
         if (bugCorrCnt[bi] === 1) uniq.push(bi);
       });
@@ -212,7 +223,7 @@
         c: cArr,
         p: pArr,
         totalPlausible: cArr.length + pArr.length,
-        t1, t2, ind, cpl, uniq,
+        t1, t2, ind, cpl, t2sf, t2mf, uniq,
       };
     });
 
@@ -258,6 +269,8 @@
         t2: t.t2,
         ind: t.ind,
         cpl: t.cpl,
+        t2sf: t.t2sf || 0,
+        t2mf: t.t2mf || 0,
         uniq,
       };
     });
@@ -282,7 +295,7 @@
       <div class="kpi-card clickable" data-jump="matrix:d4jv1-pfl:all">
         <div class="kpi-label"><span>Defects4J 活跃缺陷总数</span><span class="kpi-pct primary">v1.2 + v2.0</span></div>
         <div class="kpi-value">${tot.activeTotal}</div>
-        <div class="kpi-sub">单点 Type1: <strong>${tot.type1}</strong>（v1 ${tot.v1Type1} + v2 ${tot.v2Type1}）<br>多点 Type2: <strong>${tot.type2}</strong>（Ind ${tot.independent.total} + Cpl ${tot.coupled.total}）</div>
+        <div class="kpi-sub">单点 Type1: <strong>${tot.type1}</strong>（v1 ${tot.v1Type1} + v2 ${tot.v2Type1}）<br>多点 Type2: <strong>${tot.type2}</strong>（Ind ${tot.independent.total}/Cpl ${tot.coupled.total} · SF ${tot.type2SF.total}/MF ${tot.type2MF.total}）</div>
       </div>
       <div class="kpi-card clickable" data-jump="leaderboard:pfl-all">
         <div class="kpi-label"><span>PFL 累计正确修复（2026）</span><span class="kpi-pct emerald">${pct(pflTotal26, tot.activeTotal)}</span></div>
@@ -506,11 +519,33 @@
     const t = DATA.stats.totals;
     const pfl = DATA.stats.pfl;
     const sfl = DATA.stats.sfl;
+    const tb = DATA.stats.type2Breakdown;
 
-    const cats = ["Independent (独立多点)", "Coupled (耦合多点)"];
-    const totals = [t.independent.total, t.coupled.total];
-    const pflFixed = [pfl.independentFixed.total, pfl.coupledFixed.total];
-    const sflFixed = [sfl.independentFixed.total, sfl.coupledFixed.total];
+    let items = [];
+    if (STATE.multiDim === "dep") {
+      items = [
+        { label: "Independent\n(独立多点)", total: t.independent.total, pfl: pfl.independentFixed.total, sfl: sfl.independentFixed.total, dep: "independent", func: "all" },
+        { label: "Coupled\n(耦合多点)", total: t.coupled.total, pfl: pfl.coupledFixed.total, sfl: sfl.coupledFixed.total, dep: "coupled", func: "all" },
+      ];
+    } else if (STATE.multiDim === "func") {
+      items = [
+        { label: "Single-Function\n(单函数多点)", total: tb.sf.total, pfl: tb.sf.pfl, sfl: tb.sf.sfl, dep: "all", func: "sf" },
+        { label: "Multi-Function\n(跨/非单函数多点)", total: tb.mf.total, pfl: tb.mf.pfl, sfl: tb.mf.sfl, dep: "all", func: "mf" },
+      ];
+    } else {
+      items = [
+        { label: "Ind · SF\n(独立+单函数)", total: tb.indSf.total, pfl: tb.indSf.pfl, sfl: tb.indSf.sfl, dep: "independent", func: "sf" },
+        { label: "Ind · MF\n(独立+跨函数)", total: tb.indMf.total, pfl: tb.indMf.pfl, sfl: tb.indMf.sfl, dep: "independent", func: "mf" },
+        { label: "Cpl · SF\n(耦合+单函数)", total: tb.cplSf.total, pfl: tb.cplSf.pfl, sfl: tb.cplSf.sfl, dep: "coupled", func: "sf" },
+        { label: "Cpl · MF\n(耦合+跨函数)", total: tb.cplMf.total, pfl: tb.cplMf.pfl, sfl: tb.cplMf.sfl, dep: "coupled", func: "mf" },
+      ];
+    }
+
+    const cats = items.map((x) => x.label);
+    const totals = items.map((x) => x.total);
+    const pflFixed = items.map((x) => x.pfl);
+    const sflFixed = items.map((x) => x.sfl);
+    const isCross = STATE.multiDim === "cross";
 
     ch.setOption(
       {
@@ -521,21 +556,21 @@
           borderColor: tc.tooltipBorder,
           textStyle: { color: tc.text },
           formatter: (params) => {
-            const idx = params[0].dataIndex;
-            const total = totals[idx];
-            return `<strong>${cats[idx]}</strong><br/>
-              缺陷总数：<b>${total}</b><br/>
-              PFL 已修复：<b>${pflFixed[idx]}</b> (${pct(pflFixed[idx], total)})<br/>
-              SFL 已修复：<b>${sflFixed[idx]}</b> (${pct(sflFixed[idx], total)})`;
+            const it = items[params[0].dataIndex];
+            return `<strong>${it.label.replace("\n", " ")}</strong><br/>
+              缺陷总数：<b>${it.total}</b><br/>
+              PFL 已修复：<b>${it.pfl}</b> (${pct(it.pfl, it.total)}) · 未修复 ${it.total - it.pfl}<br/>
+              SFL 已修复：<b>${it.sfl}</b> (${pct(it.sfl, it.total)})<br/>
+              <span style="opacity:.7">点击柱条跳转到矩阵筛选该类多点缺陷</span>`;
           },
         },
         legend: { top: 0, textStyle: { color: tc.muted, fontSize: 12 } },
-        grid: { left: 48, right: 20, top: 40, bottom: 32 },
+        grid: { left: 46, right: 16, top: 40, bottom: 42 },
         xAxis: {
           type: "category",
           data: cats,
           axisLine: { lineStyle: { color: tc.grid } },
-          axisLabel: { color: tc.text, fontWeight: 600 },
+          axisLabel: { color: tc.text, fontWeight: 600, fontSize: isCross ? 11 : 12, lineHeight: 15 },
         },
         yAxis: {
           type: "value",
@@ -546,38 +581,38 @@
           {
             name: "缺陷总数",
             type: "bar",
-            barMaxWidth: 36,
+            barMaxWidth: isCross ? 22 : 36,
             itemStyle: { color: tc.slate, borderRadius: [5, 5, 0, 0] },
-            label: { show: true, position: "top", color: tc.muted, fontSize: 11 },
+            label: { show: true, position: "top", color: tc.muted, fontSize: 10.5 },
             data: totals,
           },
           {
             name: "PFL 已修复",
             type: "bar",
-            barMaxWidth: 36,
+            barMaxWidth: isCross ? 22 : 36,
             itemStyle: { color: tc.emerald, borderRadius: [5, 5, 0, 0] },
             label: {
               show: true,
               position: "top",
               color: tc.emerald,
               fontWeight: 600,
-              fontSize: 11,
-              formatter: (p) => `${p.value} (${pct(p.value, totals[p.dataIndex])})`,
+              fontSize: 10.5,
+              formatter: (p) => (isCross ? `${p.value}` : `${p.value} (${pct(p.value, totals[p.dataIndex])})`),
             },
             data: pflFixed,
           },
           {
             name: "SFL 已修复",
             type: "bar",
-            barMaxWidth: 36,
+            barMaxWidth: isCross ? 22 : 36,
             itemStyle: { color: tc.violet, borderRadius: [5, 5, 0, 0] },
             label: {
               show: true,
               position: "top",
               color: tc.violet,
               fontWeight: 600,
-              fontSize: 11,
-              formatter: (p) => `${p.value} (${pct(p.value, totals[p.dataIndex])})`,
+              fontSize: 10.5,
+              formatter: (p) => (isCross ? `${p.value}` : `${p.value} (${pct(p.value, totals[p.dataIndex])})`),
             },
             data: sflFixed,
           },
@@ -586,18 +621,59 @@
       true
     );
 
-    $("#multi-hunk-summary").innerHTML = `
-      <div class="mini-stat">
-        <div>PFL 未修复耦合多点</div>
-        <strong>${t.coupled.total - pfl.coupledFixed.total} / ${t.coupled.total}</strong>
-        <span class="muted">(${pct(t.coupled.total - pfl.coupledFixed.total, t.coupled.total)})</span>
-      </div>
-      <div class="mini-stat">
-        <div>SFL 未修复耦合多点</div>
-        <strong>${t.coupled.total - sfl.coupledFixed.total} / ${t.coupled.total}</strong>
-        <span class="muted">(${pct(t.coupled.total - sfl.coupledFixed.total, t.coupled.total)})</span>
-      </div>
-    `;
+    ch.off("click");
+    ch.on("click", (params) => {
+      const it = items[params.dataIndex];
+      STATE.mxSheet = "d4jv1-pfl";
+      STATE.mxProject = "all";
+      STATE.mxHunk = "Type2";
+      STATE.mxDep = it.dep;
+      STATE.mxFunc = it.func;
+      STATE.mxStatus = "all";
+      syncMatrixInputs();
+      switchView("matrix");
+    });
+
+    if (STATE.multiDim === "dep") {
+      $("#multi-hunk-summary").innerHTML = `
+        <div class="mini-stat">
+          <div>PFL 未修复耦合多点 (Coupled)</div>
+          <strong>${t.coupled.total - pfl.coupledFixed.total} / ${t.coupled.total}</strong>
+          <span class="muted">(${pct(t.coupled.total - pfl.coupledFixed.total, t.coupled.total)})</span>
+        </div>
+        <div class="mini-stat">
+          <div>SFL 未修复耦合多点 (Coupled)</div>
+          <strong>${t.coupled.total - sfl.coupledFixed.total} / ${t.coupled.total}</strong>
+          <span class="muted">(${pct(t.coupled.total - sfl.coupledFixed.total, t.coupled.total)})</span>
+        </div>
+      `;
+    } else if (STATE.multiDim === "func") {
+      $("#multi-hunk-summary").innerHTML = `
+        <div class="mini-stat">
+          <div>PFL 未修复跨函数多点 (MF)</div>
+          <strong>${tb.mf.total - tb.mf.pfl} / ${tb.mf.total}</strong>
+          <span class="muted">(${pct(tb.mf.total - tb.mf.pfl, tb.mf.total)})</span>
+        </div>
+        <div class="mini-stat">
+          <div>SFL 未修复跨函数多点 (MF)</div>
+          <strong>${tb.mf.total - tb.mf.sfl} / ${tb.mf.total}</strong>
+          <span class="muted">(${pct(tb.mf.total - tb.mf.sfl, tb.mf.total)})</span>
+        </div>
+      `;
+    } else {
+      $("#multi-hunk-summary").innerHTML = `
+        <div class="mini-stat">
+          <div>最难象限：耦合+跨函数 (Cpl · MF)</div>
+          <strong>PFL ${tb.cplMf.pfl}/${tb.cplMf.total}</strong>
+          <span class="muted">(${pct(tb.cplMf.pfl, tb.cplMf.total)}) · SFL ${tb.cplMf.sfl}/${tb.cplMf.total} (${pct(tb.cplMf.sfl, tb.cplMf.total)})</span>
+        </div>
+        <div class="mini-stat">
+          <div>最易多点：独立+单函数 (Ind · SF)</div>
+          <strong>PFL ${tb.indSf.pfl}/${tb.indSf.total}</strong>
+          <span class="muted">(${pct(tb.indSf.pfl, tb.indSf.total)}) · SFL ${tb.indSf.sfl}/${tb.indSf.total} (${pct(tb.indSf.sfl, tb.indSf.total)})</span>
+        </div>
+      `;
+    }
   }
 
   function renderDifficultyChart() {
@@ -804,6 +880,8 @@
       totalPlausible: (a, b) => b.totalPlausible - a.totalPlausible || b.c.length - a.c.length,
       type2: (a, b) => b.t2 - a.t2 || b.c.length - a.c.length,
       coupled: (a, b) => b.cpl - a.cpl || b.c.length - a.c.length,
+      t2sf: (a, b) => b.t2sf - a.t2sf || b.c.length - a.c.length,
+      t2mf: (a, b) => b.t2mf - a.t2mf || b.c.length - a.c.length,
       unique: (a, b) => b.uniq.length - a.uniq.length || b.c.length - a.c.length,
       year: (a, b) => b.year - a.year || b.c.length - a.c.length,
     };
@@ -905,6 +983,7 @@
           <td class="num">${t.totalPlausible}</td>
           <td class="num">${t.t1}</td>
           <td class="num">${t.t2}</td>
+          <td class="num"><span class="muted">${t.t2sf} / ${t.t2mf}</span></td>
           <td class="num"><span class="uniq-pill ${t.uniq.length ? "" : "zero"}">${t.uniq.length}</span></td>
           <td>${links}</td>
         </tr>`;
@@ -940,6 +1019,7 @@
     populateMatrixProjects();
     $("#mx-hunk").value = STATE.mxHunk;
     $("#mx-dep").value = STATE.mxDep;
+    $("#mx-func").value = STATE.mxFunc;
     $("#mx-status").value = STATE.mxStatus;
     $("#mx-tool-scope").value = STATE.mxToolScope;
     $("#mx-bug-search").value = STATE.mxBugSearch;
@@ -973,6 +1053,7 @@
       if (STATE.mxProject !== "all" && b.p !== STATE.mxProject) return;
       if (STATE.mxHunk !== "all" && b.t !== STATE.mxHunk) return;
       if (STATE.mxDep !== "all" && b.d !== STATE.mxDep) return;
+      if (STATE.mxFunc !== "all" && (b.dep || b.f !== STATE.mxFunc)) return;
       if (bq && !b.id.toLowerCase().includes(bq)) return;
       const c = bugC[bi];
       const p = bugP[bi];
@@ -1029,7 +1110,7 @@
       const pmTip = pm ? `点击查看开发者补丁 (${pm[0]} 文件, +${pm[2]}/-${pm[3]}) 与修复详情` : "点击查看修复详情";
       return `<tr>
         <td class="sticky-1"><button class="matrix-bug-btn" data-bid="${esc(bug.id)}" title="${esc(pmTip)}">${esc(bug.id)}</button></td>
-        <td class="sticky-2">${bugTypeBadge(bug)}</td>
+        <td class="sticky-2">${bugTypeBadge(bug)} ${funcScopeBadge(bug, true)}</td>
         <td class="sticky-3" style="color:${c > 0 ? "var(--emerald)" : "var(--rose)"};font-weight:700">${c}</td>
         <td class="sticky-4" style="color:var(--amber)">${p}</td>
         ${cells}
@@ -1055,12 +1136,12 @@
 
   function exportMatrixCSV() {
     const { visibleBugs, visibleTools } = getMatrixFiltered();
-    const header = ["Bug_ID", "Project", "Bug_Type", "Dependency", "All_Correct_Count", "All_Plausible_Count", ...visibleTools.map((x) => x.tool.name)];
+    const header = ["Bug_ID", "Project", "Bug_Type", "Dependency", "Func_Scope", "All_Correct_Count", "All_Plausible_Count", ...visibleTools.map((x) => x.tool.name)];
     const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const lines = [header.map(csvEsc).join(",")];
     visibleBugs.forEach(({ bug, idx, c, p }) => {
       const row = [
-        bug.id, bug.p, bug.t, bug.d, c, p,
+        bug.id, bug.p, bug.t, bug.d, bug.dep ? "deprecated" : (bug.f === "sf" ? "single-function" : "multi-function"), c, p,
         ...visibleTools.map(({ lookup }) => {
           const st = lookup.get(idx);
           return st === "c" ? "correct" : st === "p" ? "plausible" : "";
@@ -1185,17 +1266,25 @@
       )
       .join("");
 
-    // Chart 1: By Type (Type1 / Independent / Coupled)
+    // Chart 1: By Type (switchable: Dependency vs Function Scope)
     const tc = getThemeColors();
     const chType = getChart("chart-cmp-type");
-    const typeCats = ["Type1 单点", "Type2 Independent", "Type2 Coupled"];
+    const isFuncDim = STATE.cmpTypeDim === "func";
+    const typeCats = isFuncDim
+      ? ["Type1 单点", "Type2 Single-Func", "Type2 Multi-Func"]
+      : ["Type1 单点", "Type2 Independent", "Type2 Coupled"];
     const countByType = (set) => {
       let a = 0, b = 0, c = 0;
       set.forEach((bi) => {
         const bug = bundle.bugs[bi];
         if (bug.t === "Type1") a++;
-        else if (bug.d === "independent") b++;
-        else c++;
+        else if (isFuncDim) {
+          if (bug.f === "sf") b++;
+          else c++;
+        } else {
+          if (bug.d === "independent") b++;
+          else c++;
+        }
       });
       return [a, b, c];
     };
@@ -1630,6 +1719,7 @@
       <div class="drawer-section" style="margin-bottom:14px">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           ${bugTypeBadge(bug)}
+          ${funcScopeBadge(bug)}
           ${pmBadges}
         </div>
       </div>
@@ -1722,7 +1812,7 @@
         <div class="mini-stats-row" style="margin-top:6px;border-top:none;padding-top:0">
           <div class="mini-stat"><div>Correct 修复</div><strong>${tool.c.length}</strong> <span class="muted">(T1: ${tool.t1} / T2: ${tool.t2})</span></div>
           <div class="mini-stat"><div>总 Plausible</div><strong>${tool.totalPlausible}</strong> <span class="muted">(仅 Plau: ${tool.p.length})</span></div>
-          <div class="mini-stat"><div>多点 Independent / Coupled</div><strong>${tool.ind} / ${tool.cpl}</strong></div>
+          <div class="mini-stat"><div>多点 Ind / Cpl</div><strong>${tool.ind} / ${tool.cpl}</strong> <span class="muted">· SF/MF: ${tool.t2sf}/${tool.t2mf}</span></div>
           <div class="mini-stat"><div>独有正确修复 (Unique)</div><strong>${tool.uniq.length}</strong></div>
         </div>
       </div>
@@ -1819,8 +1909,10 @@
     bindSegmented("trend-setting-seg", "trendSetting", renderYearlyTrendChart);
     bindSegmented("trend-scope-seg", "trendScope", renderYearlyTrendChart);
     bindSegmented("trend-metric-seg", "trendMetric", renderYearlyTrendChart);
+    bindSegmented("multi-dim-seg", "multiDim", renderMultiHunkChart);
     bindSegmented("diff-setting-seg", "diffSetting", renderDifficultyChart);
     bindSegmented("proj-sort-seg", "projSort", renderProjectsChart);
+    bindSegmented("cmp-type-dim-seg", "cmpTypeDim", renderCompare);
 
     // Leaderboard controls
     $("#lb-dataset").addEventListener("change", (e) => { STATE.lbDataset = e.target.value; renderLeaderboard(); });
@@ -1833,6 +1925,7 @@
     $("#mx-project").addEventListener("change", (e) => { STATE.mxProject = e.target.value; renderMatrix(); });
     $("#mx-hunk").addEventListener("change", (e) => { STATE.mxHunk = e.target.value; renderMatrix(); });
     $("#mx-dep").addEventListener("change", (e) => { STATE.mxDep = e.target.value; renderMatrix(); });
+    $("#mx-func").addEventListener("change", (e) => { STATE.mxFunc = e.target.value; renderMatrix(); });
     $("#mx-status").addEventListener("change", (e) => { STATE.mxStatus = e.target.value; renderMatrix(); });
     $("#mx-tool-scope").addEventListener("change", (e) => { STATE.mxToolScope = e.target.value; renderMatrix(); });
     $("#mx-bug-search").addEventListener("input", (e) => { STATE.mxBugSearch = e.target.value; renderMatrix(); });
@@ -1841,6 +1934,7 @@
       STATE.mxProject = "all";
       STATE.mxHunk = "all";
       STATE.mxDep = "all";
+      STATE.mxFunc = "all";
       STATE.mxStatus = "all";
       STATE.mxToolScope = "recent";
       STATE.mxBugSearch = "";

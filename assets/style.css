@@ -514,6 +514,8 @@ code {
 .badge-t1 { background: var(--primary-soft); color: var(--primary); }
 .badge-ind { background: var(--violet-soft); color: var(--violet); }
 .badge-cpl { background: var(--rose-soft); color: var(--rose); }
+.badge-sf { background: rgba(8, 145, 178, 0.13); color: var(--cyan); }
+.badge-mf { background: var(--amber-soft); color: var(--amber); }
 .badge-depr { background: var(--surface-subtle); color: var(--text-muted); }
 
 /* Data Tables */
@@ -631,13 +633,13 @@ code {
   position: sticky; left: 0; z-index: 12; min-width: 140px; text-align: left; background: var(--surface);
 }
 .matrix-table th.sticky-2, .matrix-table td.sticky-2 {
-  position: sticky; left: 140px; z-index: 12; min-width: 96px; background: var(--surface);
+  position: sticky; left: 140px; z-index: 12; min-width: 138px; background: var(--surface);
 }
 .matrix-table th.sticky-3, .matrix-table td.sticky-3 {
-  position: sticky; left: 236px; z-index: 12; min-width: 56px; font-family: var(--font-mono); background: var(--surface);
+  position: sticky; left: 278px; z-index: 12; min-width: 56px; font-family: var(--font-mono); background: var(--surface);
 }
 .matrix-table th.sticky-4, .matrix-table td.sticky-4 {
-  position: sticky; left: 292px; z-index: 12; min-width: 56px; font-family: var(--font-mono); background: var(--surface);
+  position: sticky; left: 334px; z-index: 12; min-width: 56px; font-family: var(--font-mono); background: var(--surface);
   box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06);
 }
 .matrix-table thead th.sticky-1,

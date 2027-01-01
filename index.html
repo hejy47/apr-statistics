@@ -108,8 +108,13 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>多点缺陷拆解：Independent vs Coupled</h2>
-              <p class="card-desc">449 个多点缺陷中，互相依赖（Coupled）仍是当前 APR 最核心瓶颈</p>
+              <h2 id="multi-hunk-title">多点缺陷（449）细粒度拆解</h2>
+              <p class="card-desc" id="multi-hunk-desc">支持按依赖关系（Independent/Coupled）、函数范围（Single/Multi-Function）或 2×2 交叉拆解；点击柱条跳转矩阵</p>
+            </div>
+            <div class="segmented" id="multi-dim-seg">
+              <button class="seg-btn active" data-val="dep">Ind / Cpl</button>
+              <button class="seg-btn" data-val="func">SF / MF</button>
+              <button class="seg-btn" data-val="cross">2×2 交叉</button>
             </div>
           </div>
           <div id="chart-multi-hunk" class="chart-box chart-mid"></div>
@@ -179,7 +184,9 @@
               <option value="correct">Correct 修复数（降序）</option>
               <option value="totalPlausible">Plausible 总通过数（降序）</option>
               <option value="type2">多点缺陷 Type2（降序）</option>
-              <option value="coupled">耦合多点 Coupled（降序）</option>
+              <option value="coupled">多点 · 耦合 Coupled（降序）</option>
+              <option value="t2sf">多点 · 单函数 SF（降序）</option>
+              <option value="t2mf">多点 · 跨函数 MF（降序）</option>
               <option value="unique">独有修复 Unique（降序）</option>
               <option value="year">年份（最新优先）</option>
             </select>
@@ -234,6 +241,7 @@
                 <th class="num">总 Plausible</th>
                 <th class="num">单点<br><small>Type1</small></th>
                 <th class="num">多点<br><small>Type2</small></th>
+                <th class="num">多点拆分<br><small>SF / MF</small></th>
                 <th class="num">独有修复<br><small>Unique</small></th>
                 <th>论文 / 仓库</th>
               </tr>
@@ -285,6 +293,14 @@
               <option value="single">single</option>
               <option value="independent">independent</option>
               <option value="coupled">coupled</option>
+            </select>
+          </div>
+          <div class="control-item">
+            <label for="mx-func">函数范围 (SF / MF)</label>
+            <select id="mx-func" class="select">
+              <option value="all">全部</option>
+              <option value="sf">Single-Function（单函数）</option>
+              <option value="mf">Multi-Function（跨/非单函数）</option>
             </select>
           </div>
           <div class="control-item">
@@ -384,7 +400,11 @@
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <h2>按缺陷类型对比（单点 / 独立多点 / 耦合多点）</h2>
+            <h2 id="cmp-type-title">按缺陷类型对比</h2>
+            <div class="segmented" id="cmp-type-dim-seg">
+              <button class="seg-btn active" data-val="dep">Ind / Cpl</button>
+              <button class="seg-btn" data-val="func">SF / MF</button>
+            </div>
           </div>
           <div id="chart-cmp-type" class="chart-box chart-mid"></div>
         </div>

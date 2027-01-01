@@ -14,6 +14,8 @@ XLSX_PATH = os.path.join(ROOT, "d4j_results", "d4j-fixed-bugs-fl.xlsx")
 OUT_JSON = os.path.join(ROOT, "data", "d4j_data.json")
 TOOL_LINKS_JSON = os.path.join(ROOT, "scripts", "tool_links.json")
 BASE_TOOL_LINKS = json.load(open(TOOL_LINKS_JSON, "r", encoding="utf-8")) if os.path.exists(TOOL_LINKS_JSON) else {}
+SF_BUGS_JSON = os.path.join(ROOT, "scripts", "sf_bugs.json")
+SF_BUG_SET = set(json.load(open(SF_BUGS_JSON, "r", encoding="utf-8"))) if os.path.exists(SF_BUGS_JSON) else set()
 
 DEPRECATED_V1 = {"Time_21", "Lang_2", "Closure_63", "Closure_93"}
 
@@ -228,6 +230,7 @@ def parse_sheet(wb_v, wb_f, sheet_name, is_v1, tool_start_col, year_cols):
             "p": proj,
             "t": hunk,
             "d": dep,
+            "f": "sf" if bid in SF_BUG_SET else "mf",
             "dep": is_depr,
         })
 
@@ -286,6 +289,8 @@ def parse_sheet(wb_v, wb_f, sheet_name, is_v1, tool_start_col, year_cols):
         t2_c = sum(1 for idx in corr_idx if not bugs[idx]["dep"] and bugs[idx]["t"] == "Type2")
         ind_c = sum(1 for idx in corr_idx if not bugs[idx]["dep"] and bugs[idx]["d"] == "independent")
         cpl_c = sum(1 for idx in corr_idx if not bugs[idx]["dep"] and bugs[idx]["d"] == "coupled")
+        t2_sf_c = sum(1 for idx in corr_idx if not bugs[idx]["dep"] and bugs[idx]["t"] == "Type2" and bugs[idx]["f"] == "sf")
+        t2_mf_c = sum(1 for idx in corr_idx if not bugs[idx]["dep"] and bugs[idx]["t"] == "Type2" and bugs[idx]["f"] == "mf")
 
         tools.append({
             "name": name,
@@ -299,6 +304,8 @@ def parse_sheet(wb_v, wb_f, sheet_name, is_v1, tool_start_col, year_cols):
             "t2": t2_c,
             "ind": ind_c,
             "cpl": cpl_c,
+            "t2sf": t2_sf_c,
+            "t2mf": t2_mf_c,
             "meta": meta,
         })
 
@@ -343,6 +350,48 @@ def main():
     def read_row(row_idx):
         return [int(ws_s.cell(row_idx, c).value) for c in range(5, 16)]
 
+    # Compute multi-hunk (Type2) breakdown by Single-Function vs Multi-Function and 2x2 cross-tab
+    def compute_t2_func_stats():
+        v1_bugs = [b for b in sheets["d4jv1-pfl"]["bugs"] if not b["dep"] and b["t"] == "Type2"]
+        v2_bugs = [b for b in sheets["d4jv2-pfl"]["bugs"] if b["t"] == "Type2"]
+
+        def fixed_ids(sheet_key):
+            s = sheets[sheet_key]
+            ids = set()
+            for t in s["tools"]:
+                for i in t["c"]:
+                    ids.add(s["bugs"][i]["id"])
+            return ids
+
+        pfl_v1_f, pfl_v2_f = fixed_ids("d4jv1-pfl"), fixed_ids("d4jv2-pfl")
+        sfl_v1_f, sfl_v2_f = fixed_ids("d4jv1-sfl"), fixed_ids("d4jv2-sfl")
+
+        def cnt(pred):
+            v1_t = [b for b in v1_bugs if pred(b)]
+            v2_t = [b for b in v2_bugs if pred(b)]
+            return {
+                "total": len(v1_t) + len(v2_t),
+                "v1": len(v1_t),
+                "v2": len(v2_t),
+                "pfl": sum(1 for b in v1_t if b["id"] in pfl_v1_f) + sum(1 for b in v2_t if b["id"] in pfl_v2_f),
+                "pflV1": sum(1 for b in v1_t if b["id"] in pfl_v1_f),
+                "pflV2": sum(1 for b in v2_t if b["id"] in pfl_v2_f),
+                "sfl": sum(1 for b in v1_t if b["id"] in sfl_v1_f) + sum(1 for b in v2_t if b["id"] in sfl_v2_f),
+                "sflV1": sum(1 for b in v1_t if b["id"] in sfl_v1_f),
+                "sflV2": sum(1 for b in v2_t if b["id"] in sfl_v2_f),
+            }
+
+        return {
+            "sf": cnt(lambda b: b["f"] == "sf"),
+            "mf": cnt(lambda b: b["f"] == "mf"),
+            "indSf": cnt(lambda b: b["d"] == "independent" and b["f"] == "sf"),
+            "indMf": cnt(lambda b: b["d"] == "independent" and b["f"] == "mf"),
+            "cplSf": cnt(lambda b: b["d"] == "coupled" and b["f"] == "sf"),
+            "cplMf": cnt(lambda b: b["d"] == "coupled" and b["f"] == "mf"),
+        }
+
+    t2_func = compute_t2_func_stats()
+
     stats = {
         "years": years,
         "totals": {
@@ -355,7 +404,10 @@ def main():
             "activeTotal": int(ws_s.cell(7, 5).value) + int(ws_s.cell(9, 5).value),
             "independent": {"total": int(ws_s.cell(38, 5).value), "v1": int(ws_s.cell(38, 6).value), "v2": int(ws_s.cell(38, 7).value)},
             "coupled": {"total": int(ws_s.cell(40, 5).value), "v1": int(ws_s.cell(40, 6).value), "v2": int(ws_s.cell(40, 7).value)},
+            "type2SF": {"total": t2_func["sf"]["total"], "v1": t2_func["sf"]["v1"], "v2": t2_func["sf"]["v2"]},
+            "type2MF": {"total": t2_func["mf"]["total"], "v1": t2_func["mf"]["v1"], "v2": t2_func["mf"]["v2"]},
         },
+        "type2Breakdown": t2_func,
         "sfl": {
             "type1": read_row(6),
             "type2": read_row(8),
@@ -365,6 +417,8 @@ def main():
             "v2Type2": read_row(16),
             "independentFixed": {"total": int(ws_s.cell(56, 5).value), "v1": int(ws_s.cell(56, 6).value), "v2": int(ws_s.cell(56, 7).value)},
             "coupledFixed": {"total": int(ws_s.cell(58, 5).value), "v1": int(ws_s.cell(58, 6).value), "v2": int(ws_s.cell(58, 7).value)},
+            "type2SFFixed": {"total": t2_func["sf"]["sfl"], "v1": t2_func["sf"]["sflV1"], "v2": t2_func["sf"]["sflV2"]},
+            "type2MFFixed": {"total": t2_func["mf"]["sfl"], "v1": t2_func["mf"]["sflV1"], "v2": t2_func["mf"]["sflV2"]},
         },
         "pfl": {
             "type1": read_row(21),
@@ -375,6 +429,8 @@ def main():
             "v2Type2": read_row(31),
             "independentFixed": {"total": int(ws_s.cell(39, 5).value), "v1": int(ws_s.cell(39, 6).value), "v2": int(ws_s.cell(39, 7).value)},
             "coupledFixed": {"total": int(ws_s.cell(41, 5).value), "v1": int(ws_s.cell(41, 6).value), "v2": int(ws_s.cell(41, 7).value)},
+            "type2SFFixed": {"total": t2_func["sf"]["pfl"], "v1": t2_func["sf"]["pflV1"], "v2": t2_func["sf"]["pflV2"]},
+            "type2MFFixed": {"total": t2_func["mf"]["pfl"], "v1": t2_func["mf"]["pflV1"], "v2": t2_func["mf"]["pflV2"]},
         },
     }
 

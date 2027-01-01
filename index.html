@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>APR Statistics · 自动程序修复基准评测统计平台</title>
   <meta name="description" content="APR Statistics: Multi-benchmark Automated Program Repair empirical evaluation portal starting with Defects4J v1.2 & v2.0 (2016–2026)." />
-  <link rel="stylesheet" href="assets/style.css?v=20260706" />
+  <link rel="stylesheet" href="assets/style.css?v=20260707" />
   <script src="assets/echarts.min.js" defer></script>
-  <script src="assets/app.js?v=20260706" defer></script>
+  <script src="assets/app.js?v=20260707" defer></script>
 </head>
 <body>
   <!-- Top Header & Navigation -->
@@ -520,14 +520,15 @@
           <span class="log-date" id="log-latest-date">更新记录</span>
         </div>
         <ul class="log-bullets">
-          <li><strong>新增 13 篇开源 APR 工作（17 组 PFL/SFL 配置、32 个工作表列）</strong>：全部来自开源仓库或公开压缩包，严格遵循开源结果自带标签（有人工/语义正确性评估标为 <code>correct</code>，仅测试通过者标为 <code>plausible only</code>，不虚增 <code>correct</code> 曲线）。</li>
-          <li><strong>单模型口径核验</strong>：将 <code>CT-Repair</code> 更正为单模型主配置 <code>GPT-5.4-mini</code>（v1.2+v2.0 为 <code>375c/447p</code>，含 v3.0 Collections 共 <code>388c/461p</code>），避免 3 模型混合并集；同时复核其余 12 篇新增工作均无多 LLM 混算。</li>
+          <li><strong>累计新增 17 篇开源 APR 工作（22 组 PFL/SFL 配置、42 个工作表列）</strong>：全部来自开源仓库或公开压缩包，严格遵循开源结果自带标签（有人工/语义正确性评估标为 <code>correct</code>，仅测试通过者标为 <code>plausible only</code>，不虚增 <code>correct</code> 曲线）。</li>
+          <li><strong>最新一批增补（4 篇论文 / 5 组配置 / 10 列）</strong>：纳入 <code>CausalRepair (DeepSeek-V3)</code>（ISSTA 2026，PFL <code>313c</code>，官方 GitHub 仓库）、<code>MultiFixer (GPT-3.5-Turbo)</code>（ASE 2026，PFL <code>326c/412p</code>，单模型人工核验表）、<code>PracRepair (GPT-4o)</code>（arXiv 2026，PFL <code>333c/368p</code>）及 <code>REPATT</code>（ICSME 2025，PFL <code>132p</code> / SBFL <code>38p</code>，严格标为 <code>plausible only</code>）；PFL 累计正确修复提升至 <strong>620 / 835（74.3%）</strong>。</li>
+          <li><strong>单模型口径核验</strong>：将 <code>CT-Repair</code> 更正为单模型主配置 <code>GPT-5.4-mini</code>（v1.2+v2.0 为 <code>375c/447p</code>，含 v3.0 Collections 共 <code>388c/461p</code>），避免多模型混合并集；同时复核全部 17 篇新增工作均按单模型主配置统计。</li>
           <li><strong>开发者补丁标准化与对齐</strong>：清理 <code>data/d4j-human-patch/</code> 中 29 个 Defects4J v2.0 废弃缺陷的 0 字节占位文件，对齐为精确 <strong>835 份</strong>活跃缺陷补丁并统一格式化为标准 <code>git diff</code>，支持点击任意 Bug ID 实时查看代码改动与修复工具。</li>
-          <li><strong>原表公式与论文链接补全</strong>：为全部 144 个工具列（含原表 68 篇经典/LLM 工作）补全官方论文 DOI/arXiv 与开源仓库链接；顺带修复原表 <code>D/E</code> 汇总截断、<code>PraPR</code>/<code>TBar(sfl)</code> Precision 错位与 CSE 数组公式兼容问题。</li>
+          <li><strong>原表公式与论文链接补全</strong>：为全部 <strong>154</strong> 个工具列（含原表 68 篇经典/LLM 工作）补全官方论文 DOI/arXiv 与开源仓库/制品链接；顺带修复原表 <code>D/E</code> 汇总截断、<code>PraPR</code>/<code>TBar(sfl)</code> Precision 错位与 CSE 数组公式兼容问题。</li>
         </ul>
 
         <div class="log-subtable-head">
-          <h3>本轮新增开源工作明细（17 组配置）</h3>
+          <h3>本轮新增开源工作明细（22 组配置）</h3>
         </div>
         <div class="table-wrap">
           <table class="data-table">

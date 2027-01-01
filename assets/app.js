@@ -7,7 +7,7 @@
   let BENCHMARKS = null;
   let DATA = null;
   const BENCH_DATA_CACHE = new Map();
-  const DATA_VERSION = "20260706";
+  const DATA_VERSION = "20260707";
   const CHARTS = {};
   const PATCH_CACHE = new Map();
   const DRAWER_NAV = { list: [], idx: -1, diffMode: "rendered" };

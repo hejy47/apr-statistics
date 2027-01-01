@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 .licenses/
 node_modules/
+manual_download/

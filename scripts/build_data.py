@@ -413,11 +413,39 @@ def main():
                     row["bib"] = t["bib"]
         sources_list.append(row)
 
+    # Compile per-bug patch metadata from formatted data/d4j-human-patch/*.diff
+    patch_dir = os.path.join(ROOT, "data", "d4j-human-patch")
+    patch_meta = {}
+    if os.path.isdir(patch_dir):
+        for fn in sorted(os.listdir(patch_dir)):
+            if not fn.endswith(".diff"):
+                continue
+            bid = os.path.splitext(fn)[0]
+            txt = open(os.path.join(patch_dir, fn), "r", encoding="utf-8", errors="replace").read()
+            if not txt.strip():
+                continue
+            files = hunks = adds = dels = 0
+            in_hunk = False
+            for line in txt.splitlines():
+                if line.startswith("diff --git "):
+                    files += 1
+                    in_hunk = False
+                elif line.startswith("@@ "):
+                    hunks += 1
+                    in_hunk = True
+                elif in_hunk:
+                    if line.startswith("+"):
+                        adds += 1
+                    elif line.startswith("-"):
+                        dels += 1
+            patch_meta[bid] = [files, hunks, adds, dels]
+
     payload = {
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "stats": stats,
         "projects": list(proj_stats.values()),
         "sheets": sheets,
+        "patchMeta": patch_meta,
         "supplementedWorks": sources_list,
         "auditedNotAdded": AUDITED_NOT_ADDED,
     }
@@ -427,7 +455,7 @@ def main():
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
 
     sz_kb = os.path.getsize(OUT_JSON) / 1024.0
-    print(f"Generated {OUT_JSON} ({sz_kb:.1f} KB)")
+    print(f"Generated {OUT_JSON} ({sz_kb:.1f} KB) | patchMeta={len(patch_meta)} patches")
     for sk, sd in sheets.items():
         print(f"  {sk:10s}: {len(sd['bugs']):3d} bugs, {len(sd['tools']):2d} tools ({sum(1 for t in sd['tools'] if t['isNew'])} new)")
 

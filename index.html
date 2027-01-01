@@ -34,6 +34,11 @@
       </nav>
 
       <div class="topbar-actions">
+        <div class="quick-bug-box" title="输入 Defects4J Bug ID（如 Chart_1、Closure_14），回车查看开发者补丁与修复工具">
+          <svg class="quick-bug-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="quick-bug-input" class="quick-bug-input" list="bug-id-list" placeholder="查 Bug / 补丁 (如 Chart_1)" autocomplete="off" aria-label="快速查找缺陷与补丁" />
+          <datalist id="bug-id-list"></datalist>
+        </div>
         <a class="btn btn-outline btn-sm" href="d4j_results/d4j-fixed-bugs-fl.xlsx" download title="下载完整原始 Excel 工作簿">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Excel</span>
@@ -313,7 +318,7 @@
           <div class="legend-inline">
             <span><span class="cell-pill c">C</span> correct</span>
             <span><span class="cell-pill p">P</span> plausible</span>
-            <span class="muted">提示：点击任意 <strong>Bug ID</strong> 查看该缺陷在 PFL &amp; SFL 下的完整修复清单</span>
+            <span class="muted">提示：点击任意 <strong>Bug ID</strong> 查看<strong>开发者补丁（Git Diff）</strong>及 PFL / SFL 修复工具清单</span>
           </div>
           <div class="matrix-actions">
             <span class="muted-count" id="mx-count"></span>
@@ -486,7 +491,11 @@
         <div class="drawer-kicker" id="drawer-kicker"></div>
         <h2 id="drawer-title"></h2>
       </div>
-      <button class="btn btn-ghost btn-sm" id="drawer-close" aria-label="关闭详情">✕</button>
+      <div class="drawer-header-actions">
+        <button class="btn btn-outline btn-sm" id="drawer-prev" style="display:none" title="上一个缺陷 (←)">← 上一个</button>
+        <button class="btn btn-outline btn-sm" id="drawer-next" style="display:none" title="下一个缺陷 (→)">下一个 →</button>
+        <button class="btn btn-ghost btn-sm" id="drawer-close" aria-label="关闭详情">✕</button>
+      </div>
     </div>
     <div class="drawer-body" id="drawer-body"></div>
   </aside>

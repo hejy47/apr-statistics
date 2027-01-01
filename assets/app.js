@@ -6,6 +6,8 @@
 
   let DATA = null;
   const CHARTS = {};
+  const PATCH_CACHE = new Map();
+  const DRAWER_NAV = { list: [], idx: -1, diffMode: "rendered" };
   const COMPARE_COLORS = ["#2563eb", "#059669", "#7c3aed", "#d97706"];
 
   const STATE = {
@@ -1019,8 +1021,10 @@
           return "<td></td>";
         })
         .join("");
+      const pm = DATA.patchMeta && DATA.patchMeta[bug.id];
+      const pmTip = pm ? `点击查看开发者补丁 (${pm[0]} 文件, +${pm[2]}/-${pm[3]}) 与修复详情` : "点击查看修复详情";
       return `<tr>
-        <td class="sticky-1"><button class="matrix-bug-btn" data-bid="${esc(bug.id)}">${esc(bug.id)}</button></td>
+        <td class="sticky-1"><button class="matrix-bug-btn" data-bid="${esc(bug.id)}" title="${esc(pmTip)}">${esc(bug.id)}</button></td>
         <td class="sticky-2">${bugTypeBadge(bug)}</td>
         <td class="sticky-3" style="color:${c > 0 ? "var(--emerald)" : "var(--rose)"};font-weight:700">${c}</td>
         <td class="sticky-4" style="color:var(--amber)">${p}</td>
@@ -1029,9 +1033,10 @@
     });
     tbody.innerHTML = htmlRows.join("");
 
-    // Bind bug click -> drawer
+    // Bind bug click -> drawer with filtered list navigation
+    const visibleBugIds = visibleBugs.map((x) => x.bug.id);
     $$("#mx-tbody .matrix-bug-btn").forEach((btn) => {
-      btn.addEventListener("click", () => openBugDrawer(btn.dataset.bid));
+      btn.addEventListener("click", () => openBugDrawer(btn.dataset.bid, visibleBugIds));
     });
     // Bind tool header click -> drawer
     const sheetBundle = getDatasetBundle(STATE.mxSheet);
@@ -1293,8 +1298,9 @@
           return `<button class="bug-chip ${cls}" data-bid="${esc(b.id)}" title="${b.t} · ${b.d}">${esc(b.id)}</button>`;
         })
         .join("");
+      const cmpBugIds = sortedBugObjs.map((b) => b.id);
       $$("#cmp-bug-cloud .bug-chip").forEach((btn) => {
-        btn.addEventListener("click", () => openBugDrawer(btn.dataset.bid));
+        btn.addEventListener("click", () => openBugDrawer(btn.dataset.bid, cmpBugIds));
       });
     }
 
@@ -1348,15 +1354,163 @@
   }
 
   /* ========================================================================
-     DETAIL DRAWER (BUG DETAIL & TOOL DETAIL)
+     UNIFIED GIT DIFF PARSER & RENDERER
      ======================================================================== */
-  function openDrawer(kicker, title, html) {
+  function parseUnifiedDiff(diffText) {
+    const lines = diffText.replace(/\r\n/g, "\n").split("\n");
+    const files = [];
+    let curFile = null;
+    let curHunk = null;
+    let oldLn = 0;
+    let newLn = 0;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.startsWith("diff --git ")) {
+        const m = line.match(/^diff --git a\/(.+?) b\/(.+)$/);
+        curFile = {
+          path: m ? m[2] : line.slice(11),
+          isNew: false,
+          isDel: false,
+          adds: 0,
+          dels: 0,
+          hunks: [],
+        };
+        files.push(curFile);
+        curHunk = null;
+        continue;
+      }
+      if (!curFile) continue;
+      if (line.startsWith("new file mode")) {
+        curFile.isNew = true;
+        continue;
+      }
+      if (line.startsWith("deleted file mode")) {
+        curFile.isDel = true;
+        continue;
+      }
+      if (line.startsWith("--- ") || line.startsWith("+++ ")) {
+        if (line === "--- /dev/null") curFile.isNew = true;
+        if (line === "+++ /dev/null") curFile.isDel = true;
+        continue;
+      }
+      if (line.startsWith("@@ ")) {
+        const hm = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+        oldLn = hm ? Number(hm[1]) : 1;
+        newLn = hm ? Number(hm[2]) : 1;
+        curHunk = { header: line, lines: [] };
+        curFile.hunks.push(curHunk);
+        continue;
+      }
+      if (!curHunk) continue;
+      if (line.startsWith("+")) {
+        curFile.adds++;
+        curHunk.lines.push({ type: "add", oldLn: "", newLn: newLn++, sign: "+", text: line.slice(1) });
+      } else if (line.startsWith("-")) {
+        curFile.dels++;
+        curHunk.lines.push({ type: "del", oldLn: oldLn++, newLn: "", sign: "-", text: line.slice(1) });
+      } else if (line.startsWith("\\")) {
+        curHunk.lines.push({ type: "meta", oldLn: "", newLn: "", sign: "", text: line });
+      } else if (line.startsWith(" ") || (line === "" && i < lines.length - 1)) {
+        curHunk.lines.push({ type: "ctx", oldLn: oldLn++, newLn: newLn++, sign: " ", text: line.startsWith(" ") ? line.slice(1) : "" });
+      }
+    }
+    return files;
+  }
+
+  function renderDiffHtml(diffText, mode) {
+    if (mode === "raw") {
+      return `<pre class="diff-raw">${esc(diffText)}</pre>`;
+    }
+    const files = parseUnifiedDiff(diffText);
+    if (!files.length) {
+      return `<pre class="diff-raw">${esc(diffText)}</pre>`;
+    }
+    return files
+      .map((f) => {
+        const badge = f.isNew
+          ? '<span class="badge badge-cp">new file</span>'
+          : f.isDel
+          ? '<span class="badge badge-cpl">deleted</span>'
+          : "";
+        const rows = f.hunks
+          .map((h) => {
+            const hunkRow = `<tr class="diff-row-hunk"><td class="diff-ln">…</td><td class="diff-ln">…</td><td class="diff-sign"></td><td class="diff-code">${esc(h.header)}</td></tr>`;
+            const codeRows = h.lines
+              .map(
+                (l) => `<tr class="diff-row-${l.type}"><td class="diff-ln">${l.oldLn}</td><td class="diff-ln">${l.newLn}</td><td class="diff-sign">${esc(l.sign)}</td><td class="diff-code">${esc(l.text)}</td></tr>`
+              )
+              .join("");
+            return hunkRow + codeRows;
+          })
+          .join("");
+        return `<div class="diff-file-card">
+          <div class="diff-file-header">
+            <span class="diff-file-path">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span>${esc(f.path)}</span>
+              ${badge}
+            </span>
+            <span><span class="diff-stat-add">+${f.adds}</span> <span class="diff-stat-del">-${f.dels}</span></span>
+          </div>
+          <div class="diff-table-wrap">
+            <table class="diff-table"><tbody>${rows}</tbody></table>
+          </div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  async function fetchHumanPatch(bugId) {
+    if (PATCH_CACHE.has(bugId)) return PATCH_CACHE.get(bugId);
+    const resp = await fetch(`data/d4j-human-patch/${encodeURIComponent(bugId)}.diff`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const text = await resp.text();
+    PATCH_CACHE.set(bugId, text);
+    return text;
+  }
+
+  function getAllBugIds() {
+    return [
+      ...DATA.sheets["d4jv1-pfl"].bugs.map((b) => b.id),
+      ...DATA.sheets["d4jv2-pfl"].bugs.map((b) => b.id),
+    ];
+  }
+
+  function populateQuickBugList() {
+    const dl = $("#bug-id-list");
+    if (!dl || !DATA) return;
+    dl.innerHTML = getAllBugIds()
+      .map((id) => `<option value="${esc(id)}"></option>`)
+      .join("");
+  }
+
+  function resolveBugIdInput(raw) {
+    const clean = String(raw || "").trim().replace(/-/g, "_").toLowerCase();
+    if (!clean) return null;
+    const all = getAllBugIds();
+    return all.find((id) => id.toLowerCase() === clean) || null;
+  }
+
+  /* ========================================================================
+     DETAIL DRAWER (BUG DETAIL + PATCH VIEWER & TOOL DETAIL)
+     ======================================================================== */
+  function openDrawer(kicker, title, html, opts = {}) {
     $("#drawer-kicker").textContent = kicker;
     $("#drawer-title").textContent = title;
     $("#drawer-body").innerHTML = html;
+    $("#detail-drawer").classList.toggle("drawer-wide", Boolean(opts.wide));
+    const showNav = Boolean(opts.showNav && DRAWER_NAV.list.length > 1);
+    $("#drawer-prev").style.display = showNav ? "inline-flex" : "none";
+    $("#drawer-next").style.display = showNav ? "inline-flex" : "none";
+    if (showNav) {
+      $("#drawer-prev").disabled = DRAWER_NAV.idx <= 0;
+      $("#drawer-next").disabled = DRAWER_NAV.idx >= DRAWER_NAV.list.length - 1;
+    }
     $("#drawer-backdrop").classList.add("open");
     $("#detail-drawer").classList.add("open");
     $("#detail-drawer").setAttribute("aria-hidden", "false");
+    $("#drawer-body").scrollTop = 0;
   }
 
   function closeDrawer() {
@@ -1365,8 +1519,7 @@
     $("#detail-drawer").setAttribute("aria-hidden", "true");
   }
 
-  function openBugDrawer(bugId) {
-    // Locate bug in v1 or v2
+  function openBugDrawer(bugId, navList = null) {
     let version = "v1.2";
     let pflKey = "d4jv1-pfl";
     let sflKey = "d4jv1-sfl";
@@ -1379,6 +1532,17 @@
     }
     if (idx === -1) return;
 
+    // Update sequential navigation list
+    if (Array.isArray(navList) && navList.length > 0) {
+      DRAWER_NAV.list = navList;
+      DRAWER_NAV.idx = navList.indexOf(bugId);
+    } else if (!DRAWER_NAV.list.includes(bugId)) {
+      DRAWER_NAV.list = getAllBugIds();
+      DRAWER_NAV.idx = DRAWER_NAV.list.indexOf(bugId);
+    } else {
+      DRAWER_NAV.idx = DRAWER_NAV.list.indexOf(bugId);
+    }
+
     const bug = DATA.sheets[pflKey].bugs[idx];
     const collect = (sk) => {
       const corr = [];
@@ -1387,6 +1551,8 @@
         if (t.c.includes(idx)) corr.push(t);
         else if (t.p.includes(idx)) plau.push(t);
       });
+      corr.sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
+      plau.sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
       return { corr, plau };
     };
 
@@ -1394,41 +1560,126 @@
     const sfl = collect(sflKey);
     const firstPflYr = pfl.corr.length ? Math.min(...pfl.corr.map((t) => t.year)) : null;
     const firstSflYr = sfl.corr.length ? Math.min(...sfl.corr.map((t) => t.year)) : null;
+    const pm = DATA.patchMeta && DATA.patchMeta[bug.id];
 
-    const renderTags = (list, cls) =>
-      list.length
-        ? `<div class="tag-list">${list.map((t) => `<span class="tool-tag ${cls}">${esc(t.name)} (${t.year})</span>`).join("")}</div>`
-        : `<p class="muted">无</p>`;
+    const renderStatusCard = (title, sk, res, firstYr) => {
+      const pill = res.corr.length
+        ? `<span class="status-pill fixed">✓ 已正确修复 (${res.corr.length} 工具 · 首次 ${firstYr})</span>`
+        : res.plau.length
+        ? `<span class="status-pill plau">△ 仅 Plausible (${res.plau.length} 工具)</span>`
+        : `<span class="status-pill unsolved">✕ 尚无工具修复</span>`;
+      const corrHtml = res.corr.length
+        ? `<div class="tag-list">${res.corr
+            .map((t) => `<span class="tool-tag c clickable" data-sk="${sk}" data-tname="${esc(t.name)}" data-tbib="${esc(t.bib)}" title="点击查看工具详情">${esc(t.name)} (${t.year})${t.isNew ? " ★" : ""}</span>`)
+            .join("")}</div>`
+        : `<p class="muted" style="margin:0">无 Correct 标注修复工具</p>`;
+      const plauHtml = res.plau.length
+        ? `<div class="status-subhead">仅 Plausible（${res.plau.length}）</div><div class="tag-list">${res.plau
+            .map((t) => `<span class="tool-tag p clickable" data-sk="${sk}" data-tname="${esc(t.name)}" data-tbib="${esc(t.bib)}" title="点击查看工具详情">${esc(t.name)} (${t.year})</span>`)
+            .join("")}</div>`
+        : "";
+      return `<div class="status-card">
+        <div class="status-card-head">
+          <span class="status-card-title">${title}</span>
+          ${pill}
+        </div>
+        <div class="status-subhead">Correct 修复（${res.corr.length}）</div>
+        ${corrHtml}
+        ${plauHtml}
+      </div>`;
+    };
+
+    const pmBadges = pm
+      ? `<span class="badge badge-depr">${pm[0]} 文件 · ${pm[1]} Hunk</span>
+         <span class="badge badge-cp">+${pm[2]}</span>
+         <span class="badge badge-cpl">-${pm[3]}</span>`
+      : "";
+
+    const patchSectionHtml = bug.dep
+      ? `<div class="drawer-section">
+          <h3>开发者标准补丁 (Human Patch)</h3>
+          <div class="patch-empty-note">该缺陷（<code>${esc(bug.id)}</code>）在 Defects4J v2.0 中已被官方废弃（Deprecated），不计入 835 个活跃基准缺陷，无对应活跃开发者补丁。</div>
+        </div>`
+      : `<div class="drawer-section">
+          <div class="diff-section-header">
+            <h3 style="margin:0">开发者标准补丁 (Human Patch · Git Diff)</h3>
+            <div class="diff-toolbar-right">
+              <div class="segmented" id="diff-mode-seg">
+                <button class="seg-btn ${DRAWER_NAV.diffMode === "rendered" ? "active" : ""}" data-val="rendered">渲染视图</button>
+                <button class="seg-btn ${DRAWER_NAV.diffMode === "raw" ? "active" : ""}" data-val="raw">原始 Diff</button>
+              </div>
+              <button class="btn btn-outline btn-sm" id="drawer-copy-diff" disabled>复制 Diff</button>
+              <a class="btn btn-outline btn-sm" href="data/d4j-human-patch/${encodeURIComponent(bug.id)}.diff" download="${esc(bug.id)}.diff">下载 .diff</a>
+            </div>
+          </div>
+          <div id="drawer-diff-container">
+            <div class="patch-empty-note">正在加载 <code>data/d4j-human-patch/${esc(bug.id)}.diff</code>…</div>
+          </div>
+        </div>`;
 
     openDrawer(
       `Defects4J ${version} · ${bug.p}`,
       bug.id,
       `
-      <div class="drawer-section">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <div class="drawer-section" style="margin-bottom:14px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           ${bugTypeBadge(bug)}
-          <span class="badge badge-depr">首次 PFL 攻克：${firstPflYr || "尚未攻克"}</span>
-          <span class="badge badge-depr">首次 SFL 攻克：${firstSflYr || "尚未攻克"}</span>
+          ${pmBadges}
         </div>
       </div>
-      <div class="drawer-section">
-        <h3>PFL · Correct 修复 (${pfl.corr.length})</h3>
-        ${renderTags(pfl.corr, "c")}
+      <div class="repair-status-grid">
+        ${renderStatusCard("PFL（完美定位）", pflKey, pfl, firstPflYr)}
+        ${renderStatusCard("SFL / AutoFL（自动定位）", sflKey, sfl, firstSflYr)}
       </div>
-      <div class="drawer-section">
-        <h3>PFL · 仅 Plausible (${pfl.plau.length})</h3>
-        ${renderTags(pfl.plau, "p")}
-      </div>
-      <div class="drawer-section">
-        <h3>SFL · Correct 修复 (${sfl.corr.length})</h3>
-        ${renderTags(sfl.corr, "c")}
-      </div>
-      <div class="drawer-section">
-        <h3>SFL · 仅 Plausible (${sfl.plau.length})</h3>
-        ${renderTags(sfl.plau, "p")}
-      </div>
-      `
+      ${patchSectionHtml}
+      `,
+      { wide: true, showNav: true }
     );
+
+    // Click any tool tag inside Bug Drawer -> jump to Tool Detail Drawer
+    $$("#drawer-body .tool-tag.clickable").forEach((el) => {
+      el.addEventListener("click", () => {
+        const bundle = getDatasetBundle(el.dataset.sk);
+        const match = bundle.tools.find((x) => x.name === el.dataset.tname && x.bib === el.dataset.tbib);
+        if (match) openToolDrawer(match, bundle);
+      });
+    });
+
+    if (!bug.dep) {
+      const targetId = bug.id;
+      fetchHumanPatch(targetId)
+        .then((diffText) => {
+          // Guard against user quickly switching to another bug while fetching
+          if ($("#drawer-title").textContent !== targetId) return;
+          const container = $("#drawer-diff-container");
+          const copyBtn = $("#drawer-copy-diff");
+          if (!container) return;
+          container.innerHTML = renderDiffHtml(diffText, DRAWER_NAV.diffMode);
+          if (copyBtn) {
+            copyBtn.disabled = false;
+            copyBtn.onclick = () => {
+              navigator.clipboard.writeText(diffText).then(() => showToast(`已复制 ${targetId}.diff`));
+            };
+          }
+          const seg = $("#diff-mode-seg");
+          if (seg) {
+            seg.querySelectorAll(".seg-btn").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                seg.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                DRAWER_NAV.diffMode = btn.dataset.val;
+                container.innerHTML = renderDiffHtml(diffText, DRAWER_NAV.diffMode);
+              });
+            });
+          }
+        })
+        .catch((err) => {
+          const container = $("#drawer-diff-container");
+          if (container) {
+            container.innerHTML = `<div class="patch-empty-note" style="color:var(--rose)">未能加载补丁文件：${esc(err.message)}</div>`;
+          }
+        });
+    }
   }
 
   function openToolDrawer(tool, bundle) {
@@ -1497,8 +1748,9 @@
         navigator.clipboard.writeText(uniqBugs.map((b) => b.id).join("\n")).then(() => showToast(`已复制 ${uniqBugs.length} 个独有 Bug ID`));
       });
     }
+    const uniqBugIds = uniqBugs.map((b) => b.id);
     $$("#drawer-body .bug-chip").forEach((btn) => {
-      btn.addEventListener("click", () => openBugDrawer(btn.dataset.bid));
+      btn.addEventListener("click", () => openBugDrawer(btn.dataset.bid, uniqBugIds));
     });
   }
 
@@ -1608,10 +1860,53 @@
       e.target.value = "";
     });
 
-    // Drawer close
+    // Quick Bug Lookup in topbar
+    const qbi = $("#quick-bug-input");
+    if (qbi) {
+      const tryJump = () => {
+        const bid = resolveBugIdInput(qbi.value);
+        if (bid) {
+          openBugDrawer(bid, getAllBugIds());
+          qbi.value = "";
+          qbi.blur();
+          return true;
+        }
+        return false;
+      };
+      qbi.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (!tryJump() && qbi.value.trim()) {
+            showToast(`未找到缺陷 "${qbi.value.trim()}"（示例：Chart_1、Closure_14）`);
+          }
+        }
+      });
+      qbi.addEventListener("change", tryJump);
+    }
+
+    // Drawer close & sequential navigation
+    $("#drawer-prev").addEventListener("click", () => {
+      if (DRAWER_NAV.idx > 0) openBugDrawer(DRAWER_NAV.list[DRAWER_NAV.idx - 1], DRAWER_NAV.list);
+    });
+    $("#drawer-next").addEventListener("click", () => {
+      if (DRAWER_NAV.idx >= 0 && DRAWER_NAV.idx < DRAWER_NAV.list.length - 1) {
+        openBugDrawer(DRAWER_NAV.list[DRAWER_NAV.idx + 1], DRAWER_NAV.list);
+      }
+    });
     $("#drawer-close").addEventListener("click", closeDrawer);
     $("#drawer-backdrop").addEventListener("click", closeDrawer);
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeDrawer();
+      const drawerOpen = $("#detail-drawer").classList.contains("open") && $("#detail-drawer").classList.contains("drawer-wide");
+      const inInput = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+      if (drawerOpen && !inInput) {
+        if (e.key === "ArrowLeft" && DRAWER_NAV.idx > 0) {
+          openBugDrawer(DRAWER_NAV.list[DRAWER_NAV.idx - 1], DRAWER_NAV.list);
+        } else if (e.key === "ArrowRight" && DRAWER_NAV.idx >= 0 && DRAWER_NAV.idx < DRAWER_NAV.list.length - 1) {
+          openBugDrawer(DRAWER_NAV.list[DRAWER_NAV.idx + 1], DRAWER_NAV.list);
+        }
+      }
+    });
 
     window.addEventListener("resize", () => {
       clearTimeout(resizeAllCharts._t);
@@ -1630,6 +1925,7 @@
       const resp = await fetch("data/d4j_data.json");
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       DATA = await resp.json();
+      populateQuickBugList();
       $("#loading-state").style.display = "none";
       const hashView = (location.hash || "").replace("#", "");
       const validViews = ["overview", "leaderboard", "matrix", "compare", "sources"];

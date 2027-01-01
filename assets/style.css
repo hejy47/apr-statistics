@@ -799,25 +799,273 @@ code {
   position: fixed;
   top: 0;
   right: 0;
-  width: min(520px, 94vw);
+  width: min(540px, 94vw);
   height: 100vh;
   background: var(--surface);
   border-left: 1px solid var(--border);
   box-shadow: var(--shadow-md);
   transform: translateX(100%);
-  transition: transform 0.22s ease;
+  transition: transform 0.22s ease, width 0.2s ease;
   z-index: 61;
   display: flex;
   flex-direction: column;
 }
+.drawer.drawer-wide {
+  width: min(940px, 96vw);
+}
 .drawer.open { transform: translateX(0); }
 .drawer-header {
-  padding: 18px 20px;
+  padding: 16px 20px;
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+.drawer-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Quick Bug Lookup in Topbar */
+.quick-bug-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.quick-bug-icon {
+  position: absolute;
+  left: 9px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.quick-bug-input {
+  height: 30px;
+  width: 190px;
+  padding: 0 10px 0 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.15s, width 0.2s, box-shadow 0.15s;
+}
+.quick-bug-input:focus {
+  width: 230px;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+/* Bug Repair Status Cards inside Drawer */
+.repair-status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.status-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 14px;
+  background: var(--surface-subtle);
+}
+.status-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.status-card-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.status-pill.fixed { background: var(--emerald-soft); color: var(--emerald); }
+.status-pill.plau { background: var(--amber-soft); color: var(--amber); }
+.status-pill.unsolved { background: var(--rose-soft); color: var(--rose); }
+
+.status-subhead {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 8px 0 5px;
+}
+.tool-tag.clickable {
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.12s, border-color 0.12s;
+}
+.tool-tag.clickable:hover {
+  transform: translateY(-1px);
+  border-color: currentColor;
+}
+
+/* GitHub-Style Unified Diff Viewer */
+.diff-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.diff-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.diff-stat-add {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--emerald);
+}
+.diff-stat-del {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--rose);
+}
+.diff-file-card {
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  background: var(--surface);
+}
+.diff-file-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.diff-file-path {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-all;
+}
+.diff-table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+}
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+.diff-table td {
+  padding: 0 8px;
+  vertical-align: top;
+  white-space: pre;
+}
+.diff-ln {
+  width: 44px;
+  min-width: 44px;
+  text-align: right;
+  color: var(--text-muted);
+  user-select: none;
+  border-right: 1px solid var(--border);
+  opacity: 0.78;
+}
+.diff-sign {
+  width: 18px;
+  min-width: 18px;
+  text-align: center;
+  user-select: none;
+  font-weight: 700;
+  padding: 0 4px !important;
+}
+.diff-code {
+  width: 100%;
+  padding-left: 6px !important;
+  padding-right: 14px !important;
+}
+.diff-row-hunk {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.diff-row-hunk .diff-ln {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+.diff-row-hunk .diff-code {
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  font-weight: 600;
+}
+.diff-row-add {
+  background: rgba(5, 150, 105, 0.11);
+}
+.diff-row-add .diff-ln {
+  background: rgba(5, 150, 105, 0.18);
+  color: var(--emerald);
+}
+.diff-row-add .diff-sign { color: var(--emerald); }
+.diff-row-del {
+  background: rgba(225, 29, 72, 0.1);
+}
+.diff-row-del .diff-ln {
+  background: rgba(225, 29, 72, 0.17);
+  color: var(--rose);
+}
+.diff-row-del .diff-sign { color: var(--rose); }
+.diff-row-meta {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.diff-raw {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+.patch-empty-note {
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .repair-status-grid { grid-template-columns: 1fr; }
+  .quick-bug-input { width: 140px; }
 }
 .drawer-kicker {
   font-family: var(--font-mono);

@@ -1,0 +1,24 @@
+diff --git a/src/main/java/org/apache/commons/cli/OptionBuilder.java b/src/main/java/org/apache/commons/cli/OptionBuilder.java
+--- a/src/main/java/org/apache/commons/cli/OptionBuilder.java
++++ b/src/main/java/org/apache/commons/cli/OptionBuilder.java
+@@ -81,7 +81,7 @@
+         description = null;
+         argName = null;
+         longopt = null;
+-        type = null;
++        type = String.class;
+         required = false;
+         numberOfArgs = Option.UNINITIALIZED;
+         optionalArg = false;
+diff --git a/src/main/java/org/apache/commons/cli/Option.java b/src/main/java/org/apache/commons/cli/Option.java
+--- a/src/main/java/org/apache/commons/cli/Option.java
++++ b/src/main/java/org/apache/commons/cli/Option.java
+@@ -69,7 +69,7 @@
+     private int numberOfArgs = UNINITIALIZED;
+ 
+     /** the type of this Option */
+-    private Class type;
++    private Class type = String.class;
+ 
+     /** the list of argument values **/
+     private List values = new ArrayList();

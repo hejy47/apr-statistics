@@ -2022,7 +2022,7 @@
     applyTheme(STATE.theme);
     wireEvents();
     try {
-      const resp = await fetch("data/d4j_data.json");
+      const resp = await fetch("data/d4j_data.json?v=20260705", { cache: "no-cache" });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       DATA = await resp.json();
       populateQuickBugList();

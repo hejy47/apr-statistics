@@ -362,35 +362,40 @@ def parse_sheet(wb_v, wb_f, sheet_name, is_v1, tool_start_col, year_cols):
     return {"bugs": bugs, "tools": tools}
 
 
+def detect_sheet_columns(ws_v):
+    """Auto-detect year columns (starting at col 6/F) and first tool column after blank separator."""
+    year_cols = []
+    c = 6
+    while c <= ws_v.max_column:
+        val = ws_v.cell(1, c).value
+        if val is None or str(val).strip() == "":
+            break
+        year_cols.append((int(val), c))
+        c += 1
+    tool_start_col = c + 1
+    while tool_start_col <= ws_v.max_column and ws_v.cell(1, tool_start_col).value in (None, ""):
+        tool_start_col += 1
+    return tool_start_col, year_cols
+
+
 def main():
     wb_v = openpyxl.load_workbook(XLSX_PATH, data_only=True)
     wb_f = openpyxl.load_workbook(XLSX_PATH, data_only=False)
 
-    sheets = {
-        "d4jv1-pfl": parse_sheet(
-            wb_v, wb_f, "d4jv1-pfl", True, 15,
-            [(2019, 6), (2020, 7), (2021, 8), (2022, 9), (2023, 10), (2024, 11), (2025, 12), (2026, 13)],
-        ),
-        "d4jv2-pfl": parse_sheet(
-            wb_v, wb_f, "d4jv2-pfl", False, 13,
-            [(2021, 6), (2022, 7), (2023, 8), (2024, 9), (2025, 10), (2026, 11)],
-        ),
-        "d4jv1-sfl": parse_sheet(
-            wb_v, wb_f, "d4jv1-sfl", True, 18,
-            [(2016, 6), (2017, 7), (2018, 8), (2019, 9), (2020, 10), (2021, 11), (2022, 12), (2023, 13), (2024, 14), (2025, 15), (2026, 16)],
-        ),
-        "d4jv2-sfl": parse_sheet(
-            wb_v, wb_f, "d4jv2-sfl", False, 14,
-            [(2019, 6), (2021, 7), (2022, 8), (2023, 9), (2024, 10), (2025, 11), (2026, 12)],
-        ),
-    }
+    sheets = {}
+    for sname, is_v1 in [("d4jv1-pfl", True), ("d4jv2-pfl", False), ("d4jv1-sfl", True), ("d4jv2-sfl", False)]:
+        t_start, y_cols = detect_sheet_columns(wb_v[sname])
+        sheets[sname] = parse_sheet(wb_v, wb_f, sname, is_v1, t_start, y_cols)
 
-    # Read verified statistics table directly from statistics sheet
+    # Read verified statistics table directly from statistics sheet (auto-detects end year col, e.g. 2026/2027+)
     ws_s = wb_v["statistics"]
-    years = [int(ws_s.cell(5, c).value) for c in range(5, 16)]
+    stat_end_c = 5
+    while stat_end_c <= ws_s.max_column and ws_s.cell(5, stat_end_c).value is not None:
+        stat_end_c += 1
+    years = [int(ws_s.cell(5, c).value) for c in range(5, stat_end_c)]
 
     def read_row(row_idx):
-        return [int(ws_s.cell(row_idx, c).value) for c in range(5, 16)]
+        return [int(ws_s.cell(row_idx, c).value) for c in range(5, stat_end_c)]
 
     # Compute multi-hunk (Type2) breakdown by Single-Function vs Multi-Function and 2x2 cross-tab
     def compute_t2_func_stats():

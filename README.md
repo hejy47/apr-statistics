@@ -14,13 +14,24 @@ Multi-benchmark interactive web portal and verified per-bug empirical statistics
 4. **Tool Comparison & Complementarity** — Select 2–4 tools to analyze Union, Intersection, Exclusive fixes, and breakdowns by bug type and project, with one-click Bug ID copying.
 5. **Strict Label Fidelity & 835 Aligned Patches** — Every newly supplemented work strictly preserves its open-source artifact labels (`correct` vs `plausible only`); [data/d4j-human-patch/](data/d4j-human-patch/) holds all 835 active Defects4J v2.0 developer patches normalized to clean `git diff` format (`scripts/format_patches.py`).
 
-## Local Preview & Data Regeneration
+## Local Preview, Incremental Updates & Weekly Bot
 
 ```bash
-# 1. Regenerate data/d4j_data.json after editing the Excel workbook
-python3 scripts/build_data.py
+# 1. Discover newly published Defects4J APR papers, repo updates, and local manual_download archives
+python3 scripts/check_new_papers.py --days 21
 
-# 2. Preview locally
+# 2. Incrementally add verified single-model tool columns (auto-handles formula caches & future years)
+uv run --with openpyxl python3 scripts/add_tools_to_workbook.py --spec /tmp/new_tools.json
+
+# 3. Regenerate data/d4j_data.json & data/benchmarks.json after editing the Excel workbook
+uv run --with openpyxl python3 scripts/build_data.py
+
+# 4. Run full pre-push verification gate (Excel caches, 100% paper/venue links, gitignore safety)
+uv run --with openpyxl python3 scripts/verify_portal.py
+
+# 5. Preview locally
 python3 -m http.server 8000
 # Open http://localhost:8000
 ```
+
+For recurring weekly autonomous updates via an **Orca Bot**, see [docs/WEEKLY_UPDATE_BOT.md](docs/WEEKLY_UPDATE_BOT.md).

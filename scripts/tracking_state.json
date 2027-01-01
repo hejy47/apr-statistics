@@ -1,0 +1,71 @@
+{
+  "lastCheckedAt": "2027-01-01T04:42:28Z",
+  "knownArxivIds": [
+    "1811.05703",
+    "2312.15698",
+    "2312.15955",
+    "2402.06598",
+    "2404.08877",
+    "2404.12636",
+    "2408.10486",
+    "2410.16655",
+    "2412.03905",
+    "2501.09135",
+    "2501.16044",
+    "2505.13008",
+    "2507.01827",
+    "2509.16701",
+    "2511.01047",
+    "2511.18001",
+    "2512.24635",
+    "2602.08263",
+    "2604.02647",
+    "2604.03113",
+    "2604.19305",
+    "2605.06209",
+    "2605.09134",
+    "2606.17612",
+    "2607.12605",
+    "2607.26591",
+    "2608.10613",
+    "2611.38455"
+  ],
+  "knownTitles": [],
+  "watchedRepos": [
+    {
+      "name": "BoostAPR",
+      "repo": "yuanhao2023/BoostAPR",
+      "note": "Watch for per-bug Defects4J results (currently code-only)",
+      "lastHeadSha": "128bc0d0c935b3444755866fbe91f9aaccf072d6"
+    },
+    {
+      "name": "HAFix",
+      "repo": "SAILResearch/HAFix-History-Augmented-LLMs-for-Bug-Fixing",
+      "note": "Watch for per-bug Defects4J patch labels",
+      "lastHeadSha": "1226ac264b0756ab77c39bedf65a4c379a1c8bc1"
+    },
+    {
+      "name": "HAFixAgent",
+      "repo": "SAILResearch/HAFixAgent",
+      "note": "Watch for manual correctness labels (currently plausible-only)",
+      "lastHeadSha": "bf6729001e4a34ba622b078212e2c7dc5fd8145e"
+    },
+    {
+      "name": "MORepair",
+      "repo": "GLEAM-Lab/morepair",
+      "note": "Watch for manual correctness labels (currently plausible-only)",
+      "lastHeadSha": "269f1550df3619782ff203cae2f7c0f9488efe99"
+    },
+    {
+      "name": "CausalRepair",
+      "repo": "wLinHoo/CausalRepair",
+      "note": "Watch for plausible patches addition (currently correct-only)",
+      "lastHeadSha": "fc21ced1ec751dc7c6b70b9a54c8ee3c575cf51a"
+    }
+  ],
+  "processedManualFiles": [
+    "Multi-Hunk-APR.zip",
+    "PracRepair.zip",
+    "Repatt.zip"
+  ]
+}

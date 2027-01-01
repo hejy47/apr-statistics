@@ -4,14 +4,18 @@
 (() => {
   "use strict";
 
+  let BENCHMARKS = null;
   let DATA = null;
+  const BENCH_DATA_CACHE = new Map();
+  const DATA_VERSION = "20260706";
   const CHARTS = {};
   const PATCH_CACHE = new Map();
   const DRAWER_NAV = { list: [], idx: -1, diffMode: "rendered" };
   const COMPARE_COLORS = ["#2563eb", "#059669", "#7c3aed", "#d97706"];
 
   const STATE = {
-    view: "overview",
+    benchmark: null, // null = Portal Home, "defects4j" = Defects4J detail portal
+    view: "home",
     theme: localStorage.getItem("apr-theme") || "light",
     // Overview controls
     trendSetting: "pfl",
@@ -275,6 +279,151 @@
       };
     });
     return { bugs, tools, setting };
+  }
+
+  /* ========================================================================
+     PORTAL HOME: MULTI-BENCHMARK OVERVIEW
+     ======================================================================== */
+  function renderPortalHome() {
+    if (!BENCHMARKS) return;
+    const list = BENCHMARKS.benchmarks || [];
+    const active = list.filter((b) => b.status === "active");
+
+    const sumBugs = active.reduce((s, b) => s + (b.metrics?.activeBugs || 0), 0);
+    const sumCols = active.reduce((s, b) => s + (b.metrics?.toolCols || 0), 0);
+    const sumPatches = active.reduce((s, b) => s + (b.metrics?.patches || 0), 0);
+
+    $("#portal-updated-pill").textContent = `最近更新：${BENCHMARKS.generatedAt} · 已上线 ${active.length} 个基准`;
+
+    $("#portal-kpi-grid").innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label"><span>已接入缺陷基准</span><span class="kpi-pct primary">可扩展架构</span></div>
+        <div class="kpi-value">${active.length}</div>
+        <div class="kpi-sub">当前上线：${active.map((b) => esc(b.name)).join("、")}<br>支持在 <code>data/benchmarks.json</code> 持续接入新基准</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>累计活跃缺陷数</span><span class="kpi-pct emerald">逐缺陷追踪</span></div>
+        <div class="kpi-value">${sumBugs}</div>
+        <div class="kpi-sub">全部按单点 / 多点、依赖关系与函数范围细粒度标注</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>收录 APR 评测列数</span><span class="kpi-pct violet">开源可溯源</span></div>
+        <div class="kpi-value">${sumCols}</div>
+        <div class="kpi-sub">严格区分 <code>correct</code> 与 <code>plausible only</code>，全部附论文链接</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>标准开发者补丁</span><span class="kpi-pct amber">Git Diff</span></div>
+        <div class="kpi-value">${sumPatches}</div>
+        <div class="kpi-sub">支持点击任意缺陷 Case 实时查看代码级 Diff 与修复工具</div>
+      </div>
+    `;
+
+    const cardsHtml = active
+      .map((b) => {
+        const m = b.metrics;
+        const pflPct = pct(m.pflFixed, m.activeBugs);
+        const sflPct = pct(m.sflFixed, m.activeBugs);
+        return `<article class="bench-card" data-open-bench="${esc(b.id)}">
+          <div>
+            <div class="bench-card-top">
+              <div>
+                <div class="bench-title-row">
+                  <h3>${esc(b.name)}</h3>
+                  <span class="badge badge-t1">${esc(b.language)}</span>
+                  <span class="badge badge-cp">已上线</span>
+                </div>
+                <div class="bench-subtitle">${esc(b.subtitle)} · ${esc(b.yearRange)}</div>
+              </div>
+              <span class="btn btn-primary btn-sm">进入统计 →</span>
+            </div>
+            <p class="bench-desc">${esc(b.description)}</p>
+          </div>
+
+          <div class="bench-stats-mini">
+            <div class="bench-stat-pill"><div class="k">活跃缺陷</div><div class="v">${m.activeBugs}</div></div>
+            <div class="bench-stat-pill"><div class="k">单点 / 多点</div><div class="v">${m.type1} / ${m.type2}</div></div>
+            <div class="bench-stat-pill"><div class="k">评测工具列</div><div class="v">${m.toolCols}</div></div>
+            <div class="bench-stat-pill"><div class="k">开发者补丁</div><div class="v">${m.patches}</div></div>
+          </div>
+
+          <div class="bench-progress-list">
+            <div class="bench-progress-item">
+              <div class="bench-progress-meta">
+                <span>PFL 累计正确修复（单点 ${pct(m.pflType1Fixed, m.type1)} · 多点 ${pct(m.pflType2Fixed, m.type2)}）</span>
+                <strong style="color:var(--emerald)">${m.pflFixed} / ${m.activeBugs} (${pflPct})</strong>
+              </div>
+              <div class="bench-progress-bar"><div class="bench-progress-fill pfl" style="width:${pflPct}"></div></div>
+            </div>
+            <div class="bench-progress-item">
+              <div class="bench-progress-meta">
+                <span>SFL 累计正确修复（单点 ${pct(m.sflType1Fixed, m.type1)} · 多点 ${pct(m.sflType2Fixed, m.type2)}）</span>
+                <strong style="color:var(--violet)">${m.sflFixed} / ${m.activeBugs} (${sflPct})</strong>
+              </div>
+              <div class="bench-progress-bar"><div class="bench-progress-fill sfl" style="width:${sflPct}"></div></div>
+            </div>
+          </div>
+
+          <div class="bench-card-footer">
+            <div class="bench-quick-links">
+              <button class="bench-quick-btn" data-bench="${esc(b.id)}" data-subview="leaderboard">工具排行榜</button>
+              <button class="bench-quick-btn" data-bench="${esc(b.id)}" data-subview="matrix">缺陷×工具矩阵</button>
+              <button class="bench-quick-btn" data-bench="${esc(b.id)}" data-subview="compare">工具对比</button>
+              <button class="bench-quick-btn" data-bench="${esc(b.id)}" data-subview="changelog">收集日志</button>
+            </div>
+            <span class="muted">点击卡片进入详细分析</span>
+          </div>
+        </article>`;
+      })
+      .join("");
+
+    const placeholderCard = `
+      <div class="bench-card-placeholder">
+        <h3>+ 更多缺陷数据集持续扩展中</h3>
+        <p>本平台采用数据驱动的多基准注册架构。后续新增其他 APR 基准时，只需在 <code>data/benchmarks.json</code> 中登记基准概览并放入对应的统计 JSON 与补丁目录，即可在首页自动呈现并独立进入分析视图。</p>
+        <div class="placeholder-tags">
+          <span class="badge badge-depr">SWE-bench / Lite</span>
+          <span class="badge badge-depr">BugsInPy</span>
+          <span class="badge badge-depr">GrowingBugs</span>
+          <span class="badge badge-depr">RWB / ConDefects</span>
+          <span class="badge badge-depr">QuixBugs</span>
+        </div>
+      </div>
+    `;
+
+    $("#benchmark-cards-grid").innerHTML = cardsHtml + placeholderCard;
+
+    // Bind card click & quick sub-view links
+    $$("#benchmark-cards-grid .bench-card").forEach((card) => {
+      card.addEventListener("click", () => navigate(card.dataset.openBench, "overview"));
+    });
+    $$("#benchmark-cards-grid .bench-quick-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        navigate(btn.dataset.bench, btn.dataset.subview);
+      });
+    });
+
+    // Cross-benchmark overview table
+    $("#portal-bench-tbody").innerHTML = active
+      .map((b) => {
+        const m = b.metrics;
+        return `<tr class="clickable-row" data-open-bench="${esc(b.id)}">
+          <td><strong>${esc(b.name)}</strong><div class="muted">${esc(b.subtitle)}</div></td>
+          <td><span class="badge badge-t1">${esc(b.language)}</span></td>
+          <td class="num">${esc(b.yearRange)}</td>
+          <td class="num"><strong>${m.activeBugs}</strong> <span class="muted">(${m.type1}/${m.type2})</span></td>
+          <td class="num">${m.toolCols}</td>
+          <td class="num"><strong style="color:var(--emerald)">${m.pflFixed}/${m.activeBugs}</strong> <span class="muted">(${pct(m.pflFixed, m.activeBugs)})</span></td>
+          <td class="num"><strong style="color:var(--violet)">${m.sflFixed}/${m.activeBugs}</strong> <span class="muted">(${pct(m.sflFixed, m.activeBugs)})</span></td>
+          <td class="num">${m.patches}</td>
+          <td><span class="badge badge-cp">已上线 →</span></td>
+        </tr>`;
+      })
+      .join("");
+
+    $$("#portal-bench-tbody tr").forEach((tr) => {
+      tr.addEventListener("click", () => navigate(tr.dataset.openBench, "overview"));
+    });
   }
 
   /* ========================================================================
@@ -1851,31 +2000,122 @@
   }
 
   /* ========================================================================
-     NAVIGATION, THEME & EVENT WIRING
+     NAVIGATION, ROUTING, THEME & EVENT WIRING
      ======================================================================== */
-  function switchView(view) {
-    STATE.view = view;
-    if (location.hash !== `#${view}`) {
-      history.replaceState(null, "", `#${view}`);
+  async function ensureBenchmarkData(benchId) {
+    if (BENCH_DATA_CACHE.has(benchId)) {
+      DATA = BENCH_DATA_CACHE.get(benchId);
+      return DATA;
     }
-    $$(".nav-tab").forEach((b) => {
-      const active = b.dataset.view === view;
+    const bench = (BENCHMARKS?.benchmarks || []).find((b) => b.id === benchId);
+    if (!bench) throw new Error(`Unknown benchmark: ${benchId}`);
+    $("#loading-state").style.display = "flex";
+    const resp = await fetch(`${bench.dataUrl}?v=${DATA_VERSION}`, { cache: "no-cache" });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const json = await resp.json();
+    BENCH_DATA_CACHE.set(benchId, json);
+    DATA = json;
+    populateQuickBugList();
+    $("#loading-state").style.display = "none";
+    return DATA;
+  }
+
+  function syncTopbarContext() {
+    const inBench = Boolean(STATE.benchmark);
+    $("#bench-breadcrumb").style.display = inBench ? "inline-flex" : "none";
+    $("#nav-home").style.display = inBench ? "none" : "flex";
+    $("#nav-benchmark").style.display = inBench ? "flex" : "none";
+    $("#bench-actions").style.display = inBench ? "inline-flex" : "none";
+    if (inBench) {
+      const bench = (BENCHMARKS?.benchmarks || []).find((b) => b.id === STATE.benchmark);
+      $("#crumb-bench-name").textContent = bench ? bench.name : STATE.benchmark;
+      if (bench && bench.excelUrl) $("#bench-excel-link").setAttribute("href", bench.excelUrl);
+      document.title = `${bench ? bench.name : STATE.benchmark} · APR Statistics`;
+    } else {
+      document.title = "APR Statistics · 自动程序修复基准评测统计平台";
+    }
+  }
+
+  async function navigate(benchId, view, pushHash = true) {
+    closeDrawer();
+    if (!benchId || view === "home") {
+      STATE.benchmark = null;
+      STATE.view = "home";
+      if (pushHash && location.hash !== "#home" && location.hash !== "") {
+        location.hash = "#home";
+      }
+      syncTopbarContext();
+      $$(".view-section").forEach((sec) => {
+        const show = sec.id === "view-home";
+        sec.style.display = show ? "block" : "none";
+        sec.classList.toggle("active", show);
+      });
+      renderPortalHome();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+
+    const validViews = ["overview", "leaderboard", "matrix", "compare", "changelog"];
+    const targetView = validViews.includes(view) ? view : "overview";
+    STATE.benchmark = benchId;
+    STATE.view = targetView;
+
+    const desiredHash = `#${benchId}/${targetView}`;
+    if (pushHash && location.hash !== desiredHash) {
+      location.hash = desiredHash;
+    }
+    syncTopbarContext();
+
+    try {
+      await ensureBenchmarkData(benchId);
+    } catch (err) {
+      $("#loading-state").style.display = "flex";
+      $("#loading-state").innerHTML = `<p style="color:var(--rose)">数据加载失败：${esc(err.message)}</p>`;
+      return;
+    }
+
+    $$("#nav-benchmark .nav-tab").forEach((b) => {
+      const active = b.dataset.view === targetView;
       b.classList.toggle("active", active);
       b.setAttribute("aria-selected", String(active));
     });
     $$(".view-section").forEach((sec) => {
-      const show = sec.id === `view-${view}`;
+      const show = sec.id === `view-${targetView}`;
       sec.style.display = show ? "block" : "none";
       sec.classList.toggle("active", show);
     });
 
-    if (view === "overview") renderOverview();
-    else if (view === "leaderboard") renderLeaderboard();
-    else if (view === "matrix") renderMatrix();
-    else if (view === "compare") renderCompare();
-    else if (view === "changelog") renderChangelog();
+    if (targetView === "overview") renderOverview();
+    else if (targetView === "leaderboard") renderLeaderboard();
+    else if (targetView === "matrix") renderMatrix();
+    else if (targetView === "compare") renderCompare();
+    else if (targetView === "changelog") renderChangelog();
 
     setTimeout(resizeAllCharts, 20);
+  }
+
+  function switchView(view) {
+    navigate(STATE.benchmark || "defects4j", view, true);
+  }
+
+  function parseRouteFromHash() {
+    const raw = (location.hash || "").replace(/^#/, "").trim();
+    if (!raw || raw === "home") return { bench: null, view: "home" };
+    if (raw.includes("/")) {
+      const [bench, sub] = raw.split("/");
+      const mapped = sub === "sources" ? "changelog" : sub;
+      return { bench, view: mapped || "overview" };
+    }
+    // Check if hash matches a registered benchmark ID directly (e.g. #defects4j)
+    if ((BENCHMARKS?.benchmarks || []).some((b) => b.id === raw)) {
+      return { bench: raw, view: "overview" };
+    }
+    // Backwards compatibility for legacy hashes (#overview, #matrix, #leaderboard, #compare, #changelog, #sources)
+    const legacy = raw === "sources" ? "changelog" : raw;
+    if (["overview", "leaderboard", "matrix", "compare", "changelog"].includes(legacy)) {
+      return { bench: "defects4j", view: legacy };
+    }
+    return { bench: null, view: "home" };
   }
 
   function applyTheme(theme) {
@@ -1884,7 +2124,7 @@
     localStorage.setItem("apr-theme", theme);
     $("#theme-icon-sun").style.display = theme === "light" ? "block" : "none";
     $("#theme-icon-moon").style.display = theme === "dark" ? "block" : "none";
-    if (DATA) switchView(STATE.view);
+    if (STATE.benchmark && DATA) navigate(STATE.benchmark, STATE.view, false);
   }
 
   function bindSegmented(containerId, stateKey, onChange) {
@@ -1901,9 +2141,15 @@
   }
 
   function wireEvents() {
-    $$(".nav-tab").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
-    $("#brand-home").addEventListener("click", () => switchView("overview"));
+    $$("#nav-benchmark .nav-tab").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+    $("#brand-home").addEventListener("click", () => navigate(null, "home"));
+    $("#crumb-back-home").addEventListener("click", () => navigate(null, "home"));
     $("#theme-toggle").addEventListener("click", () => applyTheme(STATE.theme === "light" ? "dark" : "light"));
+    window.addEventListener("hashchange", () => {
+      if (!BENCHMARKS) return;
+      const r = parseRouteFromHash();
+      navigate(r.bench, r.view, false);
+    });
 
     // Overview segmented controls
     bindSegmented("trend-setting-seg", "trendSetting", renderYearlyTrendChart);
@@ -2022,15 +2268,12 @@
     applyTheme(STATE.theme);
     wireEvents();
     try {
-      const resp = await fetch("data/d4j_data.json?v=20260705", { cache: "no-cache" });
+      const resp = await fetch(`data/benchmarks.json?v=${DATA_VERSION}`, { cache: "no-cache" });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      DATA = await resp.json();
-      populateQuickBugList();
+      BENCHMARKS = await resp.json();
       $("#loading-state").style.display = "none";
-      const hashView = (location.hash || "").replace("#", "");
-      const normView = hashView === "sources" ? "changelog" : hashView;
-      const validViews = ["overview", "leaderboard", "matrix", "compare", "changelog"];
-      switchView(validViews.includes(normView) ? normView : "overview");
+      const route = parseRouteFromHash();
+      await navigate(route.bench, route.view, false);
     } catch (err) {
       $("#loading-state").innerHTML = `<p style="color:var(--rose)">数据加载失败：${esc(err.message)}<br><small>若在本地直接双击打开，请通过本地 HTTP 服务访问（如 <code>python3 -m http.server</code>）。</small></p>`;
     }

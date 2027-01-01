@@ -1,6 +1,6 @@
-# Defects4J APR Statistics (2016–2026)
+# APR Statistics
 
-Interactive web dashboard and verified per-bug statistics of Automated Program Repair (APR) tools evaluated on **Defects4J v1.2** (391 active bugs) and **Defects4J v2.0** (444 bugs) across both **PFL** (Perfect Fault Localization) and **SFL / AutoFL** settings.
+Multi-benchmark interactive web portal and verified per-bug empirical statistics for Automated Program Repair (APR) tools. Currently live with **Defects4J v1.2 & v2.0** (835 active bugs, 2016–2026), and designed around a declarative benchmark registry ([data/benchmarks.json](data/benchmarks.json)) so additional benchmarks (e.g., SWE-bench, BugsInPy, GrowingBugs, RWB) can be added seamlessly.
 
 - **Live Dashboard (GitHub Pages)**: `https://hejy47.github.io/apr-statistics/` *(enable GitHub Pages in **Settings → Pages → Source: GitHub Actions** or **Deploy from branch `main` / `(root)`**)*
 - **Excel Workbook**: [d4j_results/d4j-fixed-bugs-fl.xlsx](d4j_results/d4j-fixed-bugs-fl.xlsx)

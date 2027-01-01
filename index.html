@@ -3,29 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Defects4J APR Statistics (2016–2026) · 自动程序修复评测统计</title>
-  <meta name="description" content="Interactive Defects4J (v1.2 & v2.0) Automated Program Repair statistics dashboard across PFL and SFL settings (2016–2026)." />
-  <link rel="stylesheet" href="assets/style.css?v=20260705" />
+  <title>APR Statistics · 自动程序修复基准评测统计平台</title>
+  <meta name="description" content="APR Statistics: Multi-benchmark Automated Program Repair empirical evaluation portal starting with Defects4J v1.2 & v2.0 (2016–2026)." />
+  <link rel="stylesheet" href="assets/style.css?v=20260706" />
   <script src="assets/echarts.min.js" defer></script>
-  <script src="assets/app.js?v=20260705" defer></script>
+  <script src="assets/app.js?v=20260706" defer></script>
 </head>
 <body>
   <!-- Top Header & Navigation -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand" id="brand-home" title="回到总览">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20V10" /><path d="M18 20V4" /><path d="M6 20v-4" />
-          </svg>
+      <div class="brand-cluster">
+        <div class="brand" id="brand-home" title="回到 APR Statistics 数据集总览">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20V10" /><path d="M18 20V4" /><path d="M6 20v-4" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">APR Statistics</span>
+            <span class="brand-badge">Benchmarks</span>
+          </div>
         </div>
-        <div class="brand-text">
-          <span class="brand-title">Defects4J APR Statistics</span>
-          <span class="brand-badge">2016–2026</span>
+
+        <div class="bench-crumb" id="bench-breadcrumb" style="display:none">
+          <span class="crumb-sep">/</span>
+          <span class="crumb-current" id="crumb-bench-name">Defects4J</span>
+          <button class="crumb-back" id="crumb-back-home" title="返回全部数据集总览">← 全部数据集</button>
         </div>
       </div>
 
-      <nav class="nav-tabs" role="tablist" aria-label="主视图切换">
+      <nav class="nav-tabs" id="nav-home" role="tablist" aria-label="平台导航">
+        <button class="nav-tab active" data-home="true" role="tab" aria-selected="true">数据集总览</button>
+      </nav>
+
+      <nav class="nav-tabs" id="nav-benchmark" style="display:none" role="tablist" aria-label="数据集视图切换">
         <button class="nav-tab active" data-view="overview" role="tab" aria-selected="true">总览与趋势</button>
         <button class="nav-tab" data-view="leaderboard" role="tab" aria-selected="false">工具排行榜</button>
         <button class="nav-tab" data-view="matrix" role="tab" aria-selected="false">缺陷×工具矩阵</button>
@@ -34,15 +46,17 @@
       </nav>
 
       <div class="topbar-actions">
-        <div class="quick-bug-box" title="输入 Defects4J Bug ID（如 Chart_1、Closure_14），回车查看开发者补丁与修复工具">
-          <svg class="quick-bug-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="quick-bug-input" class="quick-bug-input" list="bug-id-list" placeholder="查 Bug / 补丁 (如 Chart_1)" autocomplete="off" aria-label="快速查找缺陷与补丁" />
-          <datalist id="bug-id-list"></datalist>
+        <div class="bench-only-actions" id="bench-actions" style="display:none">
+          <div class="quick-bug-box" title="输入 Defects4J Bug ID（如 Chart_1、Closure_14），回车查看开发者补丁与修复工具">
+            <svg class="quick-bug-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="quick-bug-input" class="quick-bug-input" list="bug-id-list" placeholder="查 Bug / 补丁 (如 Chart_1)" autocomplete="off" aria-label="快速查找缺陷与补丁" />
+            <datalist id="bug-id-list"></datalist>
+          </div>
+          <a class="btn btn-outline btn-sm" id="bench-excel-link" href="d4j_results/d4j-fixed-bugs-fl.xlsx" download title="下载完整原始 Excel 工作簿">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Excel</span>
+          </a>
         </div>
-        <a class="btn btn-outline btn-sm" href="d4j_results/d4j-fixed-bugs-fl.xlsx" download title="下载完整原始 Excel 工作簿">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Excel</span>
-        </a>
         <a class="btn btn-ghost btn-sm" href="https://github.com/hejy47/apr-statistics" target="_blank" rel="noopener" title="GitHub Repository">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.085 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12z"/></svg>
         </a>
@@ -58,13 +72,64 @@
     <!-- Loading Banner -->
     <div id="loading-state" class="loading-box">
       <div class="spinner"></div>
-      <p>正在加载 Defects4J APR 统计数据…</p>
+      <p>正在加载 APR Statistics 基准数据…</p>
     </div>
+
+    <!-- =================================================================== -->
+    <!-- PORTAL HOME: BENCHMARK DATASETS OVERVIEW                            -->
+    <!-- =================================================================== -->
+    <section id="view-home" class="view-section" style="display:none">
+      <div class="section-intro">
+        <div>
+          <h1>APR Statistics · 自动程序修复基准总览</h1>
+          <p class="subtitle">持续汇总主流缺陷基准数据集上开源自动程序修复（APR）工具的逐缺陷修复结果、标准开发者补丁与多维度覆盖统计；点击下方任意数据集卡片进入详细交互分析。</p>
+        </div>
+        <div class="meta-pill" id="portal-updated-pill">APR Statistics Portal</div>
+      </div>
+
+      <!-- Aggregate Portal KPI Strip -->
+      <div class="kpi-grid" id="portal-kpi-grid"></div>
+
+      <!-- Benchmark Overview Cards Grid -->
+      <div class="bench-section-head">
+        <h2>基准数据集列表</h2>
+        <span class="muted">点击数据集卡片进入该基准的完整趋势图、工具排行榜、逐缺陷矩阵与补丁查看器</span>
+      </div>
+      <div class="bench-grid" id="benchmark-cards-grid"></div>
+
+      <!-- Cross-Benchmark Summary Table -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>已接入基准概览对比</h2>
+            <p class="card-desc">随着后续补充更多缺陷基准（如 SWE-bench、BugsInPy、RWB、GrowingBugs 等），此处将自动汇总跨数据集核心指标</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>数据集</th>
+                <th>语言</th>
+                <th class="num">时间跨度</th>
+                <th class="num">活跃缺陷</th>
+                <th class="num">评测列数</th>
+                <th class="num">PFL 覆盖率</th>
+                <th class="num">SFL 覆盖率</th>
+                <th class="num">标准补丁</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="portal-bench-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
     <!-- =================================================================== -->
     <!-- VIEW 1: OVERVIEW & HISTORICAL TRENDS                                -->
     <!-- =================================================================== -->
-    <section id="view-overview" class="view-section active" style="display:none">
+    <section id="view-overview" class="view-section" style="display:none">
       <div class="section-intro">
         <div>
           <h1>Defects4J 自动程序修复评测全景</h1>
@@ -561,7 +626,7 @@
 
   <footer class="footer">
     <div class="footer-inner">
-      <span>Defects4J APR Statistics · Built from <code>d4j-fixed-bugs-fl.xlsx</code></span>
+      <span><strong>APR Statistics</strong> · Open Automated Program Repair Benchmark Portal</span>
       <span>arXiv metadata sourced via <a href="https://info.arxiv.org/help/api/index.html" target="_blank" rel="noopener">arXiv API</a> — please verify individual paper licenses before redistribution.</span>
     </div>
   </footer>

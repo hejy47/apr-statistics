@@ -12,6 +12,7 @@ import openpyxl
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 XLSX_PATH = os.path.join(ROOT, "d4j_results", "d4j-fixed-bugs-fl.xlsx")
 OUT_JSON = os.path.join(ROOT, "data", "d4j_data.json")
+BENCHMARKS_JSON = os.path.join(ROOT, "data", "benchmarks.json")
 TOOL_LINKS_JSON = os.path.join(ROOT, "scripts", "tool_links.json")
 BASE_TOOL_LINKS = json.load(open(TOOL_LINKS_JSON, "r", encoding="utf-8")) if os.path.exists(TOOL_LINKS_JSON) else {}
 SF_BUGS_JSON = os.path.join(ROOT, "scripts", "sf_bugs.json")
@@ -525,6 +526,54 @@ def main():
     print(f"Generated {OUT_JSON} ({sz_kb:.1f} KB) | patchMeta={len(patch_meta)} patches")
     for sk, sd in sheets.items():
         print(f"  {sk:10s}: {len(sd['bugs']):3d} bugs, {len(sd['tools']):2d} tools ({sum(1 for t in sd['tools'] if t['isNew'])} new)")
+
+    # Generate multi-benchmark portal registry (data/benchmarks.json)
+    last_i = len(years) - 1
+    pfl_fixed_total = stats["pfl"]["type1"][last_i] + stats["pfl"]["type2"][last_i]
+    sfl_fixed_total = stats["sfl"]["type1"][last_i] + stats["sfl"]["type2"][last_i]
+    total_tool_cols = sum(len(sd["tools"]) for sd in sheets.values())
+    pfl_tool_cols = len(sheets["d4jv1-pfl"]["tools"]) + len(sheets["d4jv2-pfl"]["tools"])
+    sfl_tool_cols = len(sheets["d4jv1-sfl"]["tools"]) + len(sheets["d4jv2-sfl"]["tools"])
+
+    benchmarks_payload = {
+        "generatedAt": payload["generatedAt"],
+        "benchmarks": [
+            {
+                "id": "defects4j",
+                "name": "Defects4J",
+                "subtitle": "v1.2 & v2.0 · Java 真实开源项目缺陷基准",
+                "language": "Java",
+                "status": "active",
+                "yearRange": f"{years[0]}–{years[-1]}",
+                "dataUrl": "data/d4j_data.json",
+                "excelUrl": "d4j_results/d4j-fixed-bugs-fl.xlsx",
+                "description": "覆盖 17 个 Java 开源项目共 835 个活跃缺陷（v1.2 391 + v2.0 444），包含单点/多点、独立/耦合与单函数/跨函数多维度拆分，附全部 835 份标准 git diff 开发者补丁。",
+                "metrics": {
+                    "activeBugs": stats["totals"]["activeTotal"],
+                    "v1Bugs": stats["totals"]["v1Type1"] + stats["totals"]["v1Type2"],
+                    "v2Bugs": stats["totals"]["v2Type1"] + stats["totals"]["v2Type2"],
+                    "type1": stats["totals"]["type1"],
+                    "type2": stats["totals"]["type2"],
+                    "type2SF": stats["totals"]["type2SF"]["total"],
+                    "type2MF": stats["totals"]["type2MF"]["total"],
+                    "patches": len(patch_meta),
+                    "toolCols": total_tool_cols,
+                    "pflToolCols": pfl_tool_cols,
+                    "sflToolCols": sfl_tool_cols,
+                    "pflFixed": pfl_fixed_total,
+                    "pflType1Fixed": stats["pfl"]["type1"][last_i],
+                    "pflType2Fixed": stats["pfl"]["type2"][last_i],
+                    "sflFixed": sfl_fixed_total,
+                    "sflType1Fixed": stats["sfl"]["type1"][last_i],
+                    "sflType2Fixed": stats["sfl"]["type2"][last_i],
+                },
+                "tags": ["PFL & SFL", "Single/Multi-Hunk", "SF/MF", "835 Human Patches"],
+            }
+        ],
+    }
+    with open(BENCHMARKS_JSON, "w", encoding="utf-8") as f:
+        json.dump(benchmarks_payload, f, ensure_ascii=False, indent=2)
+    print(f"Generated {BENCHMARKS_JSON} ({len(benchmarks_payload['benchmarks'])} active benchmark)")
 
 
 if __name__ == "__main__":

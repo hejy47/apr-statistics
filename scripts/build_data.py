@@ -143,14 +143,14 @@ NEW_WORK_META = {
         "labelMode": "correct+plausible",
         "sourcePath": "data/manual_mcts_gpt_3.5_turbo_500patch.txt",
     },
-    "CT-Repair": {
+    "CT-Repair (GPT-5.4-mini)": {
         "venue": "arXiv Jul 2026",
         "paperTitle": "Multi-Perspective Agentic Program Repair via Code Property Graphs and Temporal Execution Graphs",
         "paperUrl": "https://arxiv.org/abs/2607.12605",
         "repoUrl": "https://anonymous.4open.science/r/CT-Repair-6D29/",
-        "flDetail": "PFL (SF+MF, mixed 3-model default; +17 v3.0 Collections excluded)",
+        "flDetail": "PFL (SF+MF, single-model GPT-5.4-mini; +13c/14p v3.0 Collections excluded -> 388c/461p total)",
         "labelMode": "correct+plausible",
-        "sourcePath": "RQ/RQ1/CT-Repair_3_model_3_patch_{sf,mf}/patch_correctness_labels.csv",
+        "sourcePath": "RQ/RQ1/CT-Repair_gpt-5.4-mini_3_patch_{sf,mf}/patch_correctness_labels.csv",
     },
     "HAFixAgent (pfl, plausible only)": {
         "venue": "arXiv 2025/2026 v4",

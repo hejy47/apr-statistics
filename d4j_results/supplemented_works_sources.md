@@ -25,7 +25,7 @@
 | 2026 | `VibeRepair` | `zhu2026viberepair` | *Specification Vibing for Automated Program Repair* ([arXiv:2602.08263](https://arxiv.org/abs/2602.08263)) | [anonymous.4open.science/r/VibeRepair-9D73](https://anonymous.4open.science/r/VibeRepair-9D73/) (`correct_patches/Defects4J/v{1.2,2.0}/{single,multi}-function/*.json`) | correct only（仓库仅发布正确补丁） | `174 + 0 = 174` | `178 + 0 = 178` |
 | 2026 | `PAFT (DS-Coder-6.7B)` | `yang2026paft` | *PAFT: Preservation Aware Fine-Tuning for Minimal-Edit Program Repair* ([arXiv:2604.03113](https://arxiv.org/abs/2604.03113)) | [GLEAM-Lab/PAFT](https://github.com/GLEAM-Lab/PAFT) (`scripts/correctness_annotation_labels_20260710.json`，双盲标注一致为 correct) | correct + plausible | `29 + 12 = 41` | `27 + 30 = 57` |
 | 2026 | `PSearch` | `hu2026psearch` | *PSearch: Search-based Patch Generation in the Era of LLM-based Automated Program Repair*, ASE 2026 ([arXiv:2507.01827](https://arxiv.org/abs/2507.01827)) | [Tomsawyerhu/Psearch](https://github.com/Tomsawyerhu/Psearch) (`data/manual_mcts_gpt_3.5_turbo_500patch.txt`，500-patch 预算) | correct + plausible | `110 + 40 = 150` | `103 + 44 = 147` |
-| 2026 | `CT-Repair` | `huang2026ctrepair` | *Multi-Perspective Agentic Program Repair via Code Property Graphs and Temporal Execution Graphs* ([arXiv:2607.12605](https://arxiv.org/abs/2607.12605)) | [anonymous.4open.science/r/CT-Repair-6D29](https://anonymous.4open.science/r/CT-Repair-6D29/) (`RQ/RQ1/CT-Repair_3_model_3_patch_{sf,mf}/patch_correctness_labels.csv`；另有 15 个正确 / 17 个总计 v3.0 `Collections` 缺陷未计入 v1/v2 表) | correct + plausible | `245 + 45 = 290` | `229 + 37 = 266` |
+| 2026 | `CT-Repair (GPT-5.4-mini)` | `huang2026ctrepair` | *Multi-Perspective Agentic Program Repair via Code Property Graphs and Temporal Execution Graphs* ([arXiv:2607.12605](https://arxiv.org/abs/2607.12605)) | [anonymous.4open.science/r/CT-Repair-6D29](https://anonymous.4open.science/r/CT-Repair-6D29/) (`RQ/RQ1/CT-Repair_gpt-5.4-mini_3_patch_{sf,mf}/patch_correctness_labels.csv`；单模型 GPT-5.4-mini，另有 13 个正确 / 14 个总计 v3.0 `Collections` 缺陷未计入 v1/v2 表，合集总计 `388c / 461p`) | correct + plausible | `183 + 37 = 220` | `192 + 35 = 227` |
 | 2026 | `HAFixAgent (pfl, plausible only)` | `shi2026hafixagent` | *HAFixAgent: History-Aware Agentic Program Repair* ([arXiv:2511.01047](https://arxiv.org/abs/2511.01047) v4, DeepSeek-V3.2-Exp `fl_diff`) | [SAILResearch/HAFixAgent](https://github.com/SAILResearch/HAFixAgent) (`results/defects4j/llm_judge_1line/*/*/*_8_result.json`；另有 21 个 v3.0 `Collections` 缺陷未计入 v1/v2 表) | plausible only | `0 + 254 = 254` | `0 + 270 = 270` |
 
 ### 2. SFL / 非 PFL（SBFL / AutoFL）新增列
@@ -42,8 +42,8 @@
 ## 二、统计更新与原表公式修正说明
 
 1. **累计覆盖率更新（截至 2026 年，仅统计标注为 `correct` 的修复结果）**：
-   - **PFL 单点缺陷（Type1, 总计 386）**：`328`（原 2025）→ `332`（补全 2025）→ **`348 / 386`（90.2%，2026）**（v1.2: 171/194；v2.0: 177/192）。
-   - **PFL 多点缺陷（Type2, 总计 449）**：`183`（原 2025）→ `190`（补全 2025）→ **`261 / 449`（58.1%，2026）**（v1.2: 134/197；v2.0: 127/252）；其中 Independent 多点 `92 / 115`，Coupled 多点 `169 / 334`。
+   - **PFL 单点缺陷（Type1, 总计 386）**：`328`（原 2025）→ `332`（补全 2025）→ **`342 / 386`（88.6%，2026）**（v1.2: 167/194；v2.0: 175/192）。
+   - **PFL 多点缺陷（Type2, 总计 449）**：`183`（原 2025）→ `190`（补全 2025）→ **`237 / 449`（52.8%，2026）**（v1.2: 121/197；v2.0: 116/252）；其中 Independent 多点 `90 / 115`，Coupled 多点 `147 / 334`。
    - **SFL 单点缺陷（Type1, 总计 386）**：`203`（原 2025）→ `226`（补全 2025，含 DEVLoRe AutoFL）→ **`229 / 386`（59.3%，2026）**（v1.2: 132/194；v2.0: 97/192）。
    - **SFL 多点缺陷（Type2, 总计 449）**：`95`（原 2025）→ `111`（补全 2025）→ **`113 / 449`（25.2%，2026）**（v1.2: 78/197；v2.0: 35/252）；其中 Independent 多点 `58 / 115`，Coupled 多点 `55 / 334`。
 2. **`RepairLLaMA (待确认)` 核实**：原表 `d4jv1-sfl` / `d4jv2-sfl` 中标黄的 `RepairLLaMA (待确认)` 保留未动；官方 TSE 2025 仓库明确采用 PFL 设置（IR4×OR2，共 144 个人工验证正确补丁：v1.2 73 + v2.0 71），现已以 `RepairLLaMA (TSE25, pfl)` 准确补录至 `d4jv1-pfl` 与 `d4jv2-pfl`。

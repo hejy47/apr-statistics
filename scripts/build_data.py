@@ -587,13 +587,13 @@ def main():
             {
                 "id": "defects4j",
                 "name": "Defects4J",
-                "subtitle": "v1.2 & v2.0 · Java 真实开源项目缺陷基准",
+                "subtitle": "v1.2 & v2.0 · 17 Java 项目",
                 "language": "Java",
                 "status": "active",
                 "yearRange": f"{years[0]}–{years[-1]}",
                 "dataUrl": "data/d4j_data.json",
                 "excelUrl": "d4j_results/d4j-fixed-bugs-fl.xlsx",
-                "description": "覆盖 17 个 Java 开源项目共 835 个活跃缺陷（v1.2 391 + v2.0 444），包含单点/多点、独立/耦合与单函数/跨函数多维度拆分，附全部 835 份标准 git diff 开发者补丁。",
+                "description": "835 个活跃缺陷（v1.2 391 / v2.0 444），统计 PFL 与 SFL 设定下开源 APR 工具的修复结果。",
                 "metrics": {
                     "activeBugs": stats["totals"]["activeTotal"],
                     "v1Bugs": stats["totals"]["v1Type1"] + stats["totals"]["v1Type2"],
@@ -613,7 +613,7 @@ def main():
                     "sflType1Fixed": stats["sfl"]["type1"][last_i],
                     "sflType2Fixed": stats["sfl"]["type2"][last_i],
                 },
-                "tags": ["PFL & SFL", "Single/Multi-Hunk", "SF/MF", "835 Human Patches"],
+                "tags": ["PFL & SFL", "单点 / 多点", "SF / MF"],
             }
         ],
     }

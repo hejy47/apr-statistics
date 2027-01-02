@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>APR Statistics · 自动程序修复基准评测统计平台</title>
-  <meta name="description" content="APR Statistics: Multi-benchmark Automated Program Repair empirical evaluation portal starting with Defects4J v1.2 & v2.0 (2016–2026)." />
-  <link rel="stylesheet" href="assets/style.css?v=20260708" />
+  <title>APR Statistics · 自动程序修复统计</title>
+  <meta name="description" content="APR Statistics: Automated Program Repair benchmark evaluation statistics (Defects4J v1.2 & v2.0, 2016–2026)." />
+  <link rel="stylesheet" href="assets/style.css?v=20260709" />
   <script src="assets/echarts.min.js" defer></script>
-  <script src="assets/app.js?v=20260708" defer></script>
+  <script src="assets/app.js?v=20260709" defer></script>
 </head>
 <body>
   <!-- Top Header & Navigation -->
@@ -81,10 +81,10 @@
     <section id="view-home" class="view-section" style="display:none">
       <div class="section-intro">
         <div>
-          <h1>APR Statistics · 自动程序修复基准总览</h1>
-          <p class="subtitle">持续汇总主流缺陷基准数据集上开源自动程序修复（APR）工具的逐缺陷修复结果、标准开发者补丁与多维度覆盖统计；点击下方任意数据集卡片进入详细交互分析。</p>
+          <h1>APR Statistics</h1>
+          <p class="subtitle">主流缺陷基准上开源 APR 工具的修复结果统计，点击数据集查看详情。</p>
         </div>
-        <div class="meta-pill" id="portal-updated-pill">APR Statistics Portal</div>
+        <div class="meta-pill" id="portal-updated-pill">APR Statistics</div>
       </div>
 
       <!-- Aggregate Portal KPI Strip -->
@@ -92,18 +92,14 @@
 
       <!-- Benchmark Overview Cards Grid -->
       <div class="bench-section-head">
-        <h2>基准数据集列表</h2>
-        <span class="muted">点击数据集卡片进入该基准的完整趋势图、工具排行榜、逐缺陷矩阵与补丁查看器</span>
+        <h2>数据集列表</h2>
       </div>
       <div class="bench-grid" id="benchmark-cards-grid"></div>
 
       <!-- Cross-Benchmark Summary Table -->
       <div class="card">
         <div class="card-header">
-          <div>
-            <h2>已接入基准概览对比</h2>
-            <p class="card-desc">随着后续补充更多缺陷基准（如 SWE-bench、BugsInPy、RWB、GrowingBugs 等），此处将自动汇总跨数据集核心指标</p>
-          </div>
+          <h2>基准概览</h2>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -116,7 +112,6 @@
                 <th class="num">评测列数</th>
                 <th class="num">PFL 覆盖率</th>
                 <th class="num">SFL 覆盖率</th>
-                <th class="num">标准补丁</th>
                 <th>状态</th>
               </tr>
             </thead>
@@ -132,10 +127,10 @@
     <section id="view-overview" class="view-section" style="display:none">
       <div class="section-intro">
         <div>
-          <h1>Defects4J 自动程序修复评测全景</h1>
-          <p class="subtitle">覆盖 Defects4J v1.2（391 活跃缺陷）与 v2.0（444 缺陷），汇总 2016–2026 年 PFL 与 SFL 设定下开源 APR 工作的逐缺陷修复统计（严格区分 <code>correct</code> 与 <code>plausible</code>）。</p>
+          <h1>Defects4J 修复统计</h1>
+          <p class="subtitle">Defects4J v1.2（391）与 v2.0（444），2016–2026 年 PFL / SFL 开源结果汇总（区分 <code>correct</code> 与 <code>plausible</code>）。</p>
         </div>
-        <div class="meta-pill" id="data-updated-pill">数据版本：2026</div>
+        <div class="meta-pill" id="data-updated-pill">2016–2026</div>
       </div>
 
       <!-- KPI Hero Grid -->
@@ -145,8 +140,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>年度累计正确修复演进（2016–2026）</h2>
-            <p class="card-desc">按论文发表年份统计已至少被 1 个工具标注为 <code>correct</code> 的去重缺陷累计覆盖数</p>
+            <h2>年度累计修复趋势（2016–2026）</h2>
+            <p class="card-desc">仅统计至少被 1 个工具标注为 <code>correct</code> 的去重缺陷数</p>
           </div>
           <div class="control-group">
             <div class="segmented" id="trend-setting-seg">
@@ -173,8 +168,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 id="multi-hunk-title">多点缺陷（449）细粒度拆解</h2>
-              <p class="card-desc" id="multi-hunk-desc">支持按依赖关系（Independent/Coupled）、函数范围（Single/Multi-Function）或 2×2 交叉拆解；点击柱条跳转矩阵</p>
+              <h2 id="multi-hunk-title">多点缺陷拆解（449）</h2>
+              <p class="card-desc" id="multi-hunk-desc">按依赖关系、函数范围或 2×2 交叉查看，点击柱条跳转矩阵</p>
             </div>
             <div class="segmented" id="multi-dim-seg">
               <button class="seg-btn active" data-val="dep">Ind / Cpl</button>
@@ -189,8 +184,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>缺陷修复难度分布</h2>
-              <p class="card-desc">按“被多少个工具正确修复”分桶；点击柱条直接跳转至缺陷矩阵筛选</p>
+              <h2>修复难度分布</h2>
+              <p class="card-desc">按正确修复工具数分桶，点击跳转矩阵</p>
             </div>
             <div class="segmented" id="diff-setting-seg">
               <button class="seg-btn active" data-val="pfl">PFL</button>
@@ -206,8 +201,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>各项目修复覆盖率对比（Defects4J 全部 17 个项目）</h2>
-            <p class="card-desc">展示每个项目的活跃缺陷总数、PFL 累计正确修复与 SFL 累计正确修复；点击任意项目条查看逐缺陷详情</p>
+            <h2>各项目覆盖率</h2>
+            <p class="card-desc">17 个项目的活跃缺陷与 PFL / SFL 累计修复数，点击查看详情</p>
           </div>
           <div class="segmented" id="proj-sort-seg">
             <button class="seg-btn active" data-val="total">按缺陷总数</button>
@@ -225,8 +220,8 @@
     <section id="view-leaderboard" class="view-section" style="display:none">
       <div class="section-intro">
         <div>
-          <h1>APR 工具排行榜与性能对比</h1>
-          <p class="subtitle">支持按 PFL / SFL、单版本或合并视图排序对比；点击任意工具行展开该工具的项目分布与独有修复（Unique Fixes）列表。</p>
+          <h1>工具排行榜</h1>
+          <p class="subtitle">按设定与指标排序对比，点击任意工具查看项目分布与独有修复。</p>
         </div>
       </div>
 
@@ -275,8 +270,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 id="lb-chart-title">Top 20 工具修复数对比</h2>
-            <p class="card-desc">翠绿色为 <code>correct</code>，琥珀色为仅 <code>plausible</code>（未标注 correct 或过拟合）</p>
+            <h2 id="lb-chart-title">Top 20 工具对比</h2>
+            <p class="card-desc">绿色为 <code>correct</code>，橙色为仅 <code>plausible</code></p>
           </div>
           <div class="legend-inline">
             <span><i class="dot dot-correct"></i> Correct</span>
@@ -324,8 +319,8 @@
     <section id="view-matrix" class="view-section" style="display:none">
       <div class="section-intro">
         <div>
-          <h1>缺陷 × 工具交互热力矩阵</h1>
-          <p class="subtitle">比 Excel 更高效的逐缺陷定位与筛选：快速定位“无人修复的耦合多点缺陷”、查看每个 Bug 的跨工具/跨设定修复全景，并支持一键导出 CSV。</p>
+          <h1>缺陷 × 工具矩阵</h1>
+          <p class="subtitle">按项目、类型与修复状态筛选，点击 Bug ID 查看补丁与修复工具，支持导出 CSV。</p>
         </div>
       </div>
 
@@ -400,7 +395,7 @@
           <div class="legend-inline">
             <span><span class="cell-pill c">C</span> correct</span>
             <span><span class="cell-pill p">P</span> plausible</span>
-            <span class="muted">提示：点击任意 <strong>Bug ID</strong> 查看<strong>开发者补丁（Git Diff）</strong>及 PFL / SFL 修复工具清单</span>
+            <span class="muted">点击 Bug ID 查看补丁与详情</span>
           </div>
           <div class="matrix-actions">
             <span class="muted-count" id="mx-count"></span>
@@ -426,8 +421,8 @@
     <section id="view-compare" class="view-section" style="display:none">
       <div class="section-intro">
         <div>
-          <h1>多工具对比与互补性分析</h1>
-          <p class="subtitle">任选 2–4 个工具，实时计算并集、交集与各自独有修复缺陷，直观评估不同方法在单点、独立多点与耦合多点上的互补价值。</p>
+          <h1>工具对比分析</h1>
+          <p class="subtitle">任选 2–4 个工具，查看并集、交集与各自独有修复。</p>
         </div>
       </div>
 
@@ -486,8 +481,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>集合缺陷浏览器</h2>
-            <p class="card-desc">切换查看并集、共同修复或各工具独有修复的精确 Bug ID，支持一键复制</p>
+            <h2>集合缺陷浏览</h2>
+            <p class="card-desc">查看并集、交集或各工具独有 Bug ID</p>
           </div>
           <button class="btn btn-outline btn-sm" id="cmp-copy-bugs">复制当前列表</button>
         </div>
@@ -502,34 +497,32 @@
     <section id="view-changelog" class="view-section" style="display:none">
       <div class="section-intro">
         <div>
-          <h1>数据收集与更新日志</h1>
-          <p class="subtitle">记录每一轮 Defects4J APR 实验结果的收集范围、修正项、数据来源及待跟进工作，确保所有统计均可回溯核验。</p>
+          <h1>收集日志</h1>
+          <p class="subtitle">记录每轮数据增补、修正项与待跟进工作。</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a class="btn btn-outline btn-sm" href="d4j_results/supplemented_works_sources.md" target="_blank">完整 Markdown 记录 ↗</a>
-          <a class="btn btn-primary btn-sm" href="d4j_results/d4j-fixed-bugs-fl.xlsx" download>下载 Excel 工作簿</a>
+          <a class="btn btn-outline btn-sm" href="d4j_results/supplemented_works_sources.md" target="_blank">详细记录 ↗</a>
+          <a class="btn btn-primary btn-sm" href="d4j_results/d4j-fixed-bugs-fl.xlsx" download>下载 Excel</a>
         </div>
       </div>
 
-      <!-- Timeline Entry 1: Latest 2026 Supplement & Patch Viewer -->
+      <!-- Timeline Entry 1: Latest 2026 Supplement -->
       <div class="card log-entry">
         <div class="log-entry-head">
           <div class="log-entry-title-group">
-            <span class="log-version-tag latest">v2026 · 增量收集与对齐</span>
-            <h2>补全 2024–2026 开源 APR 工作、接入 835 份开发者补丁 &amp; 核验单模型口径</h2>
+            <span class="log-version-tag latest">v2026 · 增量收集</span>
+            <h2>2024–2026 开源工作增补与口径对齐</h2>
           </div>
           <span class="log-date" id="log-latest-date">更新记录</span>
         </div>
         <ul class="log-bullets">
-          <li><strong>累计新增 17 篇开源 APR 工作（22 组 PFL/SFL 配置、42 个工作表列）</strong>：全部来自开源仓库或公开压缩包，严格遵循开源结果自带标签（有人工/语义正确性评估标为 <code>correct</code>，仅测试通过者标为 <code>plausible only</code>，不虚增 <code>correct</code> 曲线）。</li>
-          <li><strong>最新一批增补（4 篇论文 / 5 组配置 / 10 列）</strong>：纳入 <code>CausalRepair (DeepSeek-V3)</code>（ISSTA 2026，PFL <code>313c</code>，官方 GitHub 仓库）、<code>MultiFixer (GPT-3.5-Turbo)</code>（ASE 2026，PFL <code>326c/412p</code>，单模型人工核验表）、<code>PracRepair (GPT-4o)</code>（arXiv 2026，PFL <code>333c/368p</code>）及 <code>REPATT</code>（ICSME 2025，PFL <code>132p</code> / SBFL <code>38p</code>，严格标为 <code>plausible only</code>）；PFL 累计正确修复提升至 <strong>620 / 835（74.3%）</strong>。</li>
-          <li><strong>单模型口径核验</strong>：将 <code>CT-Repair</code> 更正为单模型主配置 <code>GPT-5.4-mini</code>（v1.2+v2.0 为 <code>375c/447p</code>，含 v3.0 Collections 共 <code>388c/461p</code>），避免多模型混合并集；同时复核全部 17 篇新增工作均按单模型主配置统计。</li>
-          <li><strong>开发者补丁标准化与对齐</strong>：清理 <code>data/d4j-human-patch/</code> 中 29 个 Defects4J v2.0 废弃缺陷的 0 字节占位文件，对齐为精确 <strong>835 份</strong>活跃缺陷补丁并统一格式化为标准 <code>git diff</code>，支持点击任意 Bug ID 实时查看代码改动与修复工具。</li>
-          <li><strong>原表公式与论文链接补全</strong>：为全部 <strong>154</strong> 个工具列（含原表 68 篇经典/LLM 工作）补全官方论文 DOI/arXiv 与开源仓库/制品链接；顺带修复原表 <code>D/E</code> 汇总截断、<code>PraPR</code>/<code>TBar(sfl)</code> Precision 错位与 CSE 数组公式兼容问题。</li>
+          <li><strong>累计新增 17 篇工作（22 组配置、42 列）</strong>：均按单模型主配置与开源原始标签统计，最新纳入 <code>CausalRepair</code>、<code>MultiFixer</code>、<code>PracRepair</code>、<code>REPATT</code>，PFL 累计正确修复达 <strong>620 / 835（74.3%）</strong>。</li>
+          <li><strong>链接与元数据完善</strong>：为全部 <strong>154</strong> 列补全论文链接、开源仓库及会议/期刊简称，并接入缺陷补丁查看。</li>
+          <li><strong>原表公式修正</strong>：修正 <code>D/E</code> 汇总截断、<code>PraPR</code> / <code>TBar(sfl)</code> 精度错位及年度图表范围。</li>
         </ul>
 
         <div class="log-subtable-head">
-          <h3>本轮新增开源工作明细（22 组配置）</h3>
+          <h3>新增开源工作明细（22 组配置）</h3>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -541,7 +534,7 @@
                 <th>FL 设定与标签模式</th>
                 <th class="num">v1.2 (C+P)</th>
                 <th class="num">v2.0 (C+P)</th>
-                <th>开源仓库与数据路径</th>
+                <th>来源与数据路径</th>
               </tr>
             </thead>
             <tbody id="src-added-tbody"></tbody>
@@ -553,14 +546,13 @@
       <div class="card log-entry">
         <div class="log-entry-head">
           <div class="log-entry-title-group">
-            <span class="log-version-tag">v2025 · 初始基线收集</span>
-            <h2>原始 Defects4J v1.2 &amp; v2.0 统计工作簿（2016–2025）</h2>
+            <span class="log-version-tag">v2025 · 初始基线</span>
+            <h2>原始 Defects4J 统计工作簿（2016–2025）</h2>
           </div>
           <span class="log-date">Baseline</span>
         </div>
         <ul class="log-bullets">
-          <li>覆盖 <strong>2016–2025</strong> 年共 <strong>68 篇</strong>经典传统、神经与 LLM-based APR 论文（合计 <strong>112 个工具列</strong>：<code>d4jv1-pfl</code> 31 列、<code>d4jv2-pfl</code> 23 列、<code>d4jv1-sfl</code> 51 列、<code>d4jv2-sfl</code> 7 列）。</li>
-          <li>保留全部原始逐缺陷标注及 <code>T5APR（待确认）</code>、<code>RepairLLaMA (待确认)</code> 等历史标记（同时在 PFL 表补录了官方 TSE 2025 <code>RepairLLaMA (TSE25, pfl)</code> 实验结果）。</li>
+          <li>收录 <strong>68 篇</strong>论文、<strong>112 列</strong>（<code>d4jv1-pfl</code> 31、<code>d4jv2-pfl</code> 23、<code>d4jv1-sfl</code> 51、<code>d4jv2-sfl</code> 7），原始标注 100% 保留。</li>
         </ul>
       </div>
 
@@ -568,19 +560,19 @@
       <div class="card log-entry">
         <div class="log-entry-head">
           <div class="log-entry-title-group">
-            <span class="log-version-tag pending">待跟进备查</span>
-            <h2>本轮已排查但暂未纳入的 2025–2026 工作</h2>
+            <span class="log-version-tag pending">待跟进</span>
+            <h2>暂未纳入的工作</h2>
           </div>
-          <span class="log-date">后续开源后可追加</span>
+          <span class="log-date">备查</span>
         </div>
-        <p class="card-desc" style="margin-bottom:12px">以下工作因实验数据包托管于 Zenodo 受 HTTP 403 反爬拦截、匿名链接过期，或仓库仅公开代码而未提供逐缺陷标签，暂未计入当前统计：</p>
+        <p class="card-desc" style="margin-bottom:12px">因数据受限、链接失效或未公开逐缺陷结果暂未收录：</p>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 <th>工作名称</th>
                 <th>发表 / 预印本</th>
-                <th>暂未纳入原因</th>
+                <th>原因</th>
               </tr>
             </thead>
             <tbody id="src-excluded-tbody"></tbody>
@@ -591,16 +583,16 @@
       <!-- Compact Conventions Strip -->
       <div class="grid-3 policy-cards">
         <div class="card policy-card">
-          <h3>标签口径约定</h3>
-          <p>仅对开源仓库显式提供人工/语义正确性评估的条目计入 <code>correct</code>；仅提供测试通过者严格标为 <code>plausible only</code>，不计入 <code>correct</code> 累计覆盖率。</p>
+          <h3>标签口径</h3>
+          <p>仅显式标明正确性的计为 <code>correct</code>；仅通过测试者标为 <code>plausible only</code>，不计入正确覆盖率。</p>
         </div>
         <div class="card policy-card">
-          <h3>基准版本对齐</h3>
-          <p>对齐 Defects4J v1.2（391 活跃，剔除 <code>Time_21</code>、<code>Lang_2</code>、<code>Closure_63</code>、<code>Closure_93</code>）与 v2.0（444 活跃）。部分 2026 工具测得的 v3.0 <code>Collections_1..24</code> 单独备注而不混入。</p>
+          <h3>版本对齐</h3>
+          <p>v1.2（391 活跃，剔除 4 个废弃缺陷）+ v2.0（444 活跃）；v3.0 <code>Collections</code> 不混入。</p>
         </div>
         <div class="card policy-card">
-          <h3>可复现数据流</h3>
-          <p>工作簿 <code>d4j-fixed-bugs-fl.xlsx</code> 为唯一数据源；每次补充新列后运行 <code>scripts/build_data.py</code> 即可重新生成网页 JSON 并自动部署。</p>
+          <h3>数据源</h3>
+          <p>以 <code>d4j-fixed-bugs-fl.xlsx</code> 为准，经 <code>scripts/build_data.py</code> 生成网页数据。</p>
         </div>
       </div>
     </section>
@@ -628,8 +620,8 @@
 
   <footer class="footer">
     <div class="footer-inner">
-      <span><strong>APR Statistics</strong> · Open Automated Program Repair Benchmark Portal</span>
-      <span>arXiv metadata sourced via <a href="https://info.arxiv.org/help/api/index.html" target="_blank" rel="noopener">arXiv API</a> — please verify individual paper licenses before redistribution.</span>
+      <span><strong>APR Statistics</strong></span>
+      <span>arXiv metadata via <a href="https://info.arxiv.org/help/api/index.html" target="_blank" rel="noopener">arXiv API</a></span>
     </div>
   </footer>
 </body>

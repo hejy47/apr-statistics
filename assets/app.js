@@ -7,7 +7,7 @@
   let BENCHMARKS = null;
   let DATA = null;
   const BENCH_DATA_CACHE = new Map();
-  const DATA_VERSION = "20260708";
+  const DATA_VERSION = "20260709";
   const CHARTS = {};
   const PATCH_CACHE = new Map();
   const DRAWER_NAV = { list: [], idx: -1, diffMode: "rendered" };
@@ -290,31 +290,36 @@
     const active = list.filter((b) => b.status === "active");
 
     const sumBugs = active.reduce((s, b) => s + (b.metrics?.activeBugs || 0), 0);
+    const sumT1 = active.reduce((s, b) => s + (b.metrics?.type1 || 0), 0);
+    const sumT2 = active.reduce((s, b) => s + (b.metrics?.type2 || 0), 0);
     const sumCols = active.reduce((s, b) => s + (b.metrics?.toolCols || 0), 0);
-    const sumPatches = active.reduce((s, b) => s + (b.metrics?.patches || 0), 0);
+    const sumPflCols = active.reduce((s, b) => s + (b.metrics?.pflToolCols || 0), 0);
+    const sumSflCols = active.reduce((s, b) => s + (b.metrics?.sflToolCols || 0), 0);
+    const sumPflFixed = active.reduce((s, b) => s + (b.metrics?.pflFixed || 0), 0);
+    const sumSflFixed = active.reduce((s, b) => s + (b.metrics?.sflFixed || 0), 0);
 
-    $("#portal-updated-pill").textContent = `最近更新：${BENCHMARKS.generatedAt} · 已上线 ${active.length} 个基准`;
+    $("#portal-updated-pill").textContent = `更新于 ${BENCHMARKS.generatedAt}`;
 
     $("#portal-kpi-grid").innerHTML = `
       <div class="kpi-card">
-        <div class="kpi-label"><span>已接入缺陷基准</span><span class="kpi-pct primary">可扩展架构</span></div>
+        <div class="kpi-label"><span>已接入数据集</span></div>
         <div class="kpi-value">${active.length}</div>
-        <div class="kpi-sub">当前上线：${active.map((b) => esc(b.name)).join("、")}<br>支持在 <code>data/benchmarks.json</code> 持续接入新基准</div>
+        <div class="kpi-sub">${active.map((b) => esc(b.name)).join(" · ")}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label"><span>累计活跃缺陷数</span><span class="kpi-pct emerald">逐缺陷追踪</span></div>
+        <div class="kpi-label"><span>活跃缺陷</span></div>
         <div class="kpi-value">${sumBugs}</div>
-        <div class="kpi-sub">全部按单点 / 多点、依赖关系与函数范围细粒度标注</div>
+        <div class="kpi-sub">单点 ${sumT1} · 多点 ${sumT2}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label"><span>收录 APR 评测列数</span><span class="kpi-pct violet">开源可溯源</span></div>
+        <div class="kpi-label"><span>收录评测列</span></div>
         <div class="kpi-value">${sumCols}</div>
-        <div class="kpi-sub">严格区分 <code>correct</code> 与 <code>plausible only</code>，全部附论文链接</div>
+        <div class="kpi-sub">PFL ${sumPflCols} · SFL ${sumSflCols}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label"><span>标准开发者补丁</span><span class="kpi-pct amber">Git Diff</span></div>
-        <div class="kpi-value">${sumPatches}</div>
-        <div class="kpi-sub">支持点击任意缺陷 Case 实时查看代码级 Diff 与修复工具</div>
+        <div class="kpi-label"><span>PFL 累计修复</span><span class="kpi-pct emerald">${pct(sumPflFixed, sumBugs)}</span></div>
+        <div class="kpi-value">${sumPflFixed}</div>
+        <div class="kpi-sub">SFL 累计修复 ${sumSflFixed} (${pct(sumSflFixed, sumBugs)})</div>
       </div>
     `;
 
@@ -330,33 +335,32 @@
                 <div class="bench-title-row">
                   <h3>${esc(b.name)}</h3>
                   <span class="badge badge-t1">${esc(b.language)}</span>
-                  <span class="badge badge-cp">已上线</span>
                 </div>
                 <div class="bench-subtitle">${esc(b.subtitle)} · ${esc(b.yearRange)}</div>
               </div>
-              <span class="btn btn-primary btn-sm">进入统计 →</span>
+              <span class="btn btn-primary btn-sm">进入 →</span>
             </div>
             <p class="bench-desc">${esc(b.description)}</p>
           </div>
 
           <div class="bench-stats-mini">
             <div class="bench-stat-pill"><div class="k">活跃缺陷</div><div class="v">${m.activeBugs}</div></div>
+            <div class="bench-stat-pill"><div class="k">v1.2 / v2.0</div><div class="v">${m.v1Bugs} / ${m.v2Bugs}</div></div>
             <div class="bench-stat-pill"><div class="k">单点 / 多点</div><div class="v">${m.type1} / ${m.type2}</div></div>
-            <div class="bench-stat-pill"><div class="k">评测工具列</div><div class="v">${m.toolCols}</div></div>
-            <div class="bench-stat-pill"><div class="k">开发者补丁</div><div class="v">${m.patches}</div></div>
+            <div class="bench-stat-pill"><div class="k">评测列数</div><div class="v">${m.toolCols}</div></div>
           </div>
 
           <div class="bench-progress-list">
             <div class="bench-progress-item">
               <div class="bench-progress-meta">
-                <span>PFL 累计正确修复（单点 ${pct(m.pflType1Fixed, m.type1)} · 多点 ${pct(m.pflType2Fixed, m.type2)}）</span>
+                <span>PFL（单点 ${pct(m.pflType1Fixed, m.type1)} · 多点 ${pct(m.pflType2Fixed, m.type2)}）</span>
                 <strong style="color:var(--emerald)">${m.pflFixed} / ${m.activeBugs} (${pflPct})</strong>
               </div>
               <div class="bench-progress-bar"><div class="bench-progress-fill pfl" style="width:${pflPct}"></div></div>
             </div>
             <div class="bench-progress-item">
               <div class="bench-progress-meta">
-                <span>SFL 累计正确修复（单点 ${pct(m.sflType1Fixed, m.type1)} · 多点 ${pct(m.sflType2Fixed, m.type2)}）</span>
+                <span>SFL（单点 ${pct(m.sflType1Fixed, m.type1)} · 多点 ${pct(m.sflType2Fixed, m.type2)}）</span>
                 <strong style="color:var(--violet)">${m.sflFixed} / ${m.activeBugs} (${sflPct})</strong>
               </div>
               <div class="bench-progress-bar"><div class="bench-progress-fill sfl" style="width:${sflPct}"></div></div>
@@ -366,11 +370,10 @@
           <div class="bench-card-footer">
             <div class="bench-quick-links">
               <button class="bench-quick-btn" data-bench="${esc(b.id)}" data-subview="leaderboard">工具排行榜</button>
-              <button class="bench-quick-btn" data-bench="${esc(b.id)}" data-subview="matrix">缺陷×工具矩阵</button>
+              <button class="bench-quick-btn" data-bench="${esc(b.id)}" data-subview="matrix">缺陷矩阵</button>
               <button class="bench-quick-btn" data-bench="${esc(b.id)}" data-subview="compare">工具对比</button>
               <button class="bench-quick-btn" data-bench="${esc(b.id)}" data-subview="changelog">收集日志</button>
             </div>
-            <span class="muted">点击卡片进入详细分析</span>
           </div>
         </article>`;
       })
@@ -378,14 +381,13 @@
 
     const placeholderCard = `
       <div class="bench-card-placeholder">
-        <h3>+ 更多缺陷数据集持续扩展中</h3>
-        <p>本平台采用数据驱动的多基准注册架构。后续新增其他 APR 基准时，只需在 <code>data/benchmarks.json</code> 中登记基准概览并放入对应的统计 JSON 与补丁目录，即可在首页自动呈现并独立进入分析视图。</p>
+        <h3>+ 更多基准待接入</h3>
+        <p>后续扩展其他缺陷数据集时，在 <code>data/benchmarks.json</code> 登记即可。</p>
         <div class="placeholder-tags">
-          <span class="badge badge-depr">SWE-bench / Lite</span>
+          <span class="badge badge-depr">SWE-bench</span>
           <span class="badge badge-depr">BugsInPy</span>
           <span class="badge badge-depr">GrowingBugs</span>
-          <span class="badge badge-depr">RWB / ConDefects</span>
-          <span class="badge badge-depr">QuixBugs</span>
+          <span class="badge badge-depr">RWB</span>
         </div>
       </div>
     `;
@@ -415,7 +417,6 @@
           <td class="num">${m.toolCols}</td>
           <td class="num"><strong style="color:var(--emerald)">${m.pflFixed}/${m.activeBugs}</strong> <span class="muted">(${pct(m.pflFixed, m.activeBugs)})</span></td>
           <td class="num"><strong style="color:var(--violet)">${m.sflFixed}/${m.activeBugs}</strong> <span class="muted">(${pct(m.sflFixed, m.activeBugs)})</span></td>
-          <td class="num">${m.patches}</td>
           <td><span class="badge badge-cp">已上线 →</span></td>
         </tr>`;
       })
@@ -438,28 +439,28 @@
     const totalCols = Object.values(DATA.sheets).reduce((acc, s) => acc + s.tools.length, 0);
     const newCols = Object.values(DATA.sheets).reduce((acc, s) => acc + s.tools.filter((t) => t.isNew).length, 0);
 
-    $("#data-updated-pill").textContent = `最新数据：2016–2026 · 生成于 ${DATA.generatedAt}`;
+    $("#data-updated-pill").textContent = `2016–2026 · 更新于 ${DATA.generatedAt}`;
 
     $("#kpi-grid").innerHTML = `
       <div class="kpi-card clickable" data-jump="matrix:d4jv1-pfl:all">
-        <div class="kpi-label"><span>Defects4J 活跃缺陷总数</span><span class="kpi-pct primary">v1.2 + v2.0</span></div>
+        <div class="kpi-label"><span>活跃缺陷</span><span class="kpi-pct primary">v1.2 + v2.0</span></div>
         <div class="kpi-value">${tot.activeTotal}</div>
-        <div class="kpi-sub">单点 Type1: <strong>${tot.type1}</strong>（v1 ${tot.v1Type1} + v2 ${tot.v2Type1}）<br>多点 Type2: <strong>${tot.type2}</strong>（Ind ${tot.independent.total}/Cpl ${tot.coupled.total} · SF ${tot.type2SF.total}/MF ${tot.type2MF.total}）</div>
+        <div class="kpi-sub">单点: <strong>${tot.type1}</strong>（v1 ${tot.v1Type1} / v2 ${tot.v2Type1}）<br>多点: <strong>${tot.type2}</strong>（Ind ${tot.independent.total}/Cpl ${tot.coupled.total} · SF ${tot.type2SF.total}/MF ${tot.type2MF.total}）</div>
       </div>
       <div class="kpi-card clickable" data-jump="leaderboard:pfl-all">
-        <div class="kpi-label"><span>PFL 累计正确修复（2026）</span><span class="kpi-pct emerald">${pct(pflTotal26, tot.activeTotal)}</span></div>
-        <div class="kpi-value">${pflTotal26}<span style="font-size:15px;font-weight:500;color:var(--text-muted)">/ ${tot.activeTotal}</span></div>
+        <div class="kpi-label"><span>PFL 累计修复</span><span class="kpi-pct emerald">${pct(pflTotal26, tot.activeTotal)}</span></div>
+        <div class="kpi-value">${pflTotal26}<span style="font-size:15px;font-weight:500;color:var(--text-muted)"> / ${tot.activeTotal}</span></div>
         <div class="kpi-sub">单点: <strong>${st.pfl.type1[lastIdx]}/${tot.type1}</strong> (${pct(st.pfl.type1[lastIdx], tot.type1)})<br>多点: <strong>${st.pfl.type2[lastIdx]}/${tot.type2}</strong> (${pct(st.pfl.type2[lastIdx], tot.type2)})</div>
       </div>
       <div class="kpi-card clickable" data-jump="leaderboard:sfl-all">
-        <div class="kpi-label"><span>SFL 累计正确修复（2026）</span><span class="kpi-pct violet">${pct(sflTotal26, tot.activeTotal)}</span></div>
-        <div class="kpi-value">${sflTotal26}<span style="font-size:15px;font-weight:500;color:var(--text-muted)">/ ${tot.activeTotal}</span></div>
+        <div class="kpi-label"><span>SFL 累计修复</span><span class="kpi-pct violet">${pct(sflTotal26, tot.activeTotal)}</span></div>
+        <div class="kpi-value">${sflTotal26}<span style="font-size:15px;font-weight:500;color:var(--text-muted)"> / ${tot.activeTotal}</span></div>
         <div class="kpi-sub">单点: <strong>${st.sfl.type1[lastIdx]}/${tot.type1}</strong> (${pct(st.sfl.type1[lastIdx], tot.type1)})<br>多点: <strong>${st.sfl.type2[lastIdx]}/${tot.type2}</strong> (${pct(st.sfl.type2[lastIdx], tot.type2)})</div>
       </div>
       <div class="kpi-card clickable" data-jump="changelog">
-        <div class="kpi-label"><span>收录 APR 评测列数</span><span class="kpi-pct amber">+${newCols} 新增列</span></div>
+        <div class="kpi-label"><span>收录评测列</span><span class="kpi-pct amber">+${newCols} 新增</span></div>
         <div class="kpi-value">${totalCols}</div>
-        <div class="kpi-sub">PFL: ${DATA.sheets["d4jv1-pfl"].tools.length} (v1) / ${DATA.sheets["d4jv2-pfl"].tools.length} (v2)<br>SFL: ${DATA.sheets["d4jv1-sfl"].tools.length} (v1) / ${DATA.sheets["d4jv2-sfl"].tools.length} (v2) · 含 13 篇 2024–2026 开源新作</div>
+        <div class="kpi-sub">PFL: ${DATA.sheets["d4jv1-pfl"].tools.length} (v1) / ${DATA.sheets["d4jv2-pfl"].tools.length} (v2)<br>SFL: ${DATA.sheets["d4jv1-sfl"].tools.length} (v1) / ${DATA.sheets["d4jv2-sfl"].tools.length} (v2)</div>
       </div>
     `;
 
@@ -2063,7 +2064,7 @@
       if (bench && bench.excelUrl) $("#bench-excel-link").setAttribute("href", bench.excelUrl);
       document.title = `${bench ? bench.name : STATE.benchmark} · APR Statistics`;
     } else {
-      document.title = "APR Statistics · 自动程序修复基准评测统计平台";
+      document.title = "APR Statistics · 自动程序修复统计";
     }
   }
 

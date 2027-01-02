@@ -1,37 +1,35 @@
 # APR Statistics
 
-Multi-benchmark interactive web portal and verified per-bug empirical statistics for Automated Program Repair (APR) tools. Currently live with **Defects4J v1.2 & v2.0** (835 active bugs, 2016–2026), and designed around a declarative benchmark registry ([data/benchmarks.json](data/benchmarks.json)) so additional benchmarks (e.g., SWE-bench, BugsInPy, GrowingBugs, RWB) can be added seamlessly.
+自动程序修复（APR）基准评测统计平台。当前已收录 **Defects4J v1.2 & v2.0**（835 个活跃缺陷，2016–2026），后续可扩展更多缺陷数据集。
 
-- **Live Dashboard (GitHub Pages)**: `https://hejy47.github.io/apr-statistics/` *(enable GitHub Pages in **Settings → Pages → Source: GitHub Actions** or **Deploy from branch `main` / `(root)`**)*
-- **Excel Workbook**: [d4j_results/d4j-fixed-bugs-fl.xlsx](d4j_results/d4j-fixed-bugs-fl.xlsx)
-- **Provenance & Audit Log**: [d4j_results/supplemented_works_sources.md](d4j_results/supplemented_works_sources.md)
+- **在线页面**：https://hejy47.github.io/apr-statistics/
+- **原始数据表**：[d4j_results/d4j-fixed-bugs-fl.xlsx](d4j_results/d4j-fixed-bugs-fl.xlsx)
+- **收录来源明细**：[d4j_results/supplemented_works_sources.md](d4j_results/supplemented_works_sources.md)
 
-## Features
+## 页面功能
 
-1. **Overview & Historical Trends (2016–2026)** — Interactive yearly cumulative curves (PFL / SFL / PFL vs SFL, count vs coverage %), single-hunk (`Type1`) vs multi-hunk (`Type2`: `Independent` vs `Coupled`) breakdown, bug difficulty buckets, and clickable per-project coverage across all 17 Defects4J projects.
-2. **Tool Leaderboard** — Sortable rankings by `Correct`, `Total Plausible`, `Type2`, `Coupled`, `Unique Fixes`, or `Year`, with direct links to papers and open-source result repositories.
-3. **Interactive Bug × Tool Matrix & Human Patch Viewer** — Filter by project, hunk type, dependency type (`single` / `independent` / `coupled`), repair status (e.g., unsolved bugs `Correct = 0`, unique hard bugs `Correct = 1`, overfitting-prone `Plausible only`), click any Bug ID (or use the topbar Quick Bug Lookup) to inspect the **formatted `git diff` developer patch** alongside PFL/SFL repair status and fixing tools, and export filtered subsets to CSV.
-4. **Tool Comparison & Complementarity** — Select 2–4 tools to analyze Union, Intersection, Exclusive fixes, and breakdowns by bug type and project, with one-click Bug ID copying.
-5. **Strict Label Fidelity & 835 Aligned Patches** — Every newly supplemented work strictly preserves its open-source artifact labels (`correct` vs `plausible only`); [data/d4j-human-patch/](data/d4j-human-patch/) holds all 835 active Defects4J v2.0 developer patches normalized to clean `git diff` format (`scripts/format_patches.py`).
+- **总览与趋势**：2016–2026 年度 PFL / SFL 累计修复趋势、多点缺陷（Ind/Cpl、SF/MF、2×2）拆解、难度分布与各项目覆盖率。
+- **工具排行榜**：展示会议/期刊简称、年份、标签类型、单/多点及独有修复数，附论文与仓库链接。
+- **缺陷 × 工具矩阵**：支持多维筛选与 CSV 导出，点击任意 Bug ID 查看对应补丁与修复工具。
+- **工具对比分析**：对比 2–4 个工具的并集、交集与独有修复。
 
-## Local Preview, Incremental Updates & Weekly Bot
+## 本地运行与更新
 
 ```bash
-# 1. Discover newly published Defects4J APR papers, repo updates, and local manual_download archives
+# 发现近期新论文与仓库更新
 python3 scripts/check_new_papers.py --days 21
 
-# 2. Incrementally add verified single-model tool columns (auto-handles formula caches & future years)
+# 增量写入新工具列到 Excel（自动重算公式缓存）
 uv run --with openpyxl python3 scripts/add_tools_to_workbook.py --spec /tmp/new_tools.json
 
-# 3. Regenerate data/d4j_data.json & data/benchmarks.json after editing the Excel workbook
+# 从 Excel 重新生成网页数据
 uv run --with openpyxl python3 scripts/build_data.py
 
-# 4. Run full pre-push verification gate (Excel caches, 100% paper/venue links, gitignore safety)
+# 提交前校验
 uv run --with openpyxl python3 scripts/verify_portal.py
 
-# 5. Preview locally
+# 本地预览
 python3 -m http.server 8000
-# Open http://localhost:8000
 ```
 
-For recurring weekly autonomous updates via an **Orca Bot**, see [docs/WEEKLY_UPDATE_BOT.md](docs/WEEKLY_UPDATE_BOT.md).
+每周自动巡检与同步流程见 [docs/WEEKLY_UPDATE_BOT.md](docs/WEEKLY_UPDATE_BOT.md)。
